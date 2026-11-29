@@ -522,6 +522,18 @@
   });
 
   const wait = milliseconds => new Promise(resolve => window.setTimeout(resolve, milliseconds));
+  const waitUntilVisible = () => {
+    if (!document.hidden) return Promise.resolve();
+    return new Promise(resolve => {
+      const onVisibilityChange = () => {
+        if (!document.hidden) {
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+          resolve();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    });
+  };
 
   // Score at most two answers at a time and retry busy/overloaded responses, so
   // answers are not lost when many students are being scored together.
@@ -591,6 +603,7 @@
   const pollResults = async (endedSessionId, failedNumbers, restartButton) => {
     const timeoutAt = Date.now() + 120000;
     while (Date.now() < timeoutAt) {
+      await waitUntilVisible();
       const result = await requestAI({
         action: 'results',
         session_id: endedSessionId,
@@ -613,7 +626,7 @@
         restartButton.disabled = false;
         return;
       }
-      await wait(4000);
+      await wait(10000);
     }
     resultsTitle.textContent = 'Your answers are saved';
     resultsStatus.textContent = 'Feedback is still being prepared. You can close this window and open this page again in a few minutes to see it under Recent sessions.';
@@ -961,9 +974,14 @@
   });
 
   // Heartbeat that lets the server score queued answers while students are on the page.
+  let draining = false;
   window.setInterval(() => {
-    if (sessionId || resultsDialog.open) requestAI({ action: 'drain' }).catch(() => {});
-  }, 8000);
+    if (document.hidden || draining || !(sessionId || resultsDialog.open)) return;
+    draining = true;
+    requestAI({ action: 'drain' })
+      .catch(() => {})
+      .finally(() => { draining = false; });
+  }, 30000);
 
   interview.querySelector('[data-results-close]').addEventListener('click', () => {
     resultsDialog.close();
@@ -1001,6 +1019,7 @@
       while (Date.now() < stopAt) {
         let result;
         try {
+          await waitUntilVisible();
           result = await requestAI({ action: 'results', session_id: Number(row.dataset.pendingSession) });
         } catch (error) {
           return;
@@ -1010,7 +1029,7 @@
           row.className = 'mock-score';
           break;
         }
-        await wait(6000);
+        await wait(15000);
       }
     }
   };
@@ -1022,12 +1041,14 @@
   if (!url) return;
   var baseTitle = document.title.replace(/^\(\d+\)\s*/, '');
   var badge = document.querySelector('[data-signup-badge]');
-  var last = null;
+  var last = null, polling = false;
   function render(count) {
     document.title = (count > 0 ? '(' + count + ') ' : '') + baseTitle;
     if (badge) { badge.textContent = count; badge.hidden = count <= 0; }
   }
   function poll() {
+    if (document.hidden || polling) return;
+    polling = true;
     fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
@@ -1038,11 +1059,15 @@
         last = d.count;
         render(d.count);
       })
-      .catch(function () {});
+      .catch(function () {})
+      .finally(function () { polling = false; });
   }
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) poll();
+  });
   poll();
-  setInterval(poll, 20000);
+  setInterval(poll, 60000);
 })();
 
 (function () {

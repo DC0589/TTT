@@ -37,7 +37,7 @@
 (function(){
   var log=document.getElementById('chat-log'),form=document.getElementById('chat-form'),body=document.getElementById('chat-body');
   var button=document.getElementById('chat-send'),status=document.getElementById('chat-status');
-  var pollUrl="{{ poll_url|escapejs }}",asStudent={{ as_student|yesno:'true,false' }},last=0,sending=false,seen=new Set();
+  var pollUrl="{{ poll_url|escapejs }}",asStudent={{ as_student|yesno:'true,false' }},last=0,sending=false,polling=false,seen=new Set();
   function add(m,forceScroll){
     if(seen.has(m.id))return;
     seen.add(m.id);
@@ -56,7 +56,8 @@
   }
   JSON.parse(document.getElementById('chat-initial').textContent).forEach(function(m){add(m,true);last=Math.max(last,m.id);});
   function poll(){
-    if(document.hidden)return;
+    if(document.hidden||polling)return;
+    polling=true;
     fetch(pollUrl+'?after='+last,{credentials:'same-origin'}).then(function(r){
       if(!r.ok)throw new Error('Unable to refresh messages.');
       return r.json();
@@ -67,9 +68,9 @@
       if(!status.textContent||status.dataset.kind==='poll'){
         status.dataset.kind='poll'; status.textContent='Unable to refresh messages. We will try again shortly.';
       }
-    });
+    }).finally(function(){polling=false;});
   }
-  setInterval(poll,4000);
+  setInterval(poll,10000);
   form.addEventListener('submit',function(ev){
     ev.preventDefault(); if(sending||!body.value.trim())return;
     sending=true; button.disabled=true; body.readOnly=true; status.textContent=''; status.dataset.kind='';
