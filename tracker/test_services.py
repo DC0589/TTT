@@ -4,7 +4,14 @@ from django.test import TestCase, override_settings
 
 from tracker import tasks
 from tracker.ai_interview import GeminiAPIError
-from tracker.models import Company, LeaveRequest, PlacedStudent, StudentBreak, User
+from tracker.models import (
+    Company,
+    DatabaseStorageSnapshot,
+    LeaveRequest,
+    PlacedStudent,
+    StudentBreak,
+    User,
+)
 from tracker.services.placements import placed_company_names
 
 
@@ -61,6 +68,62 @@ class StorageTests(TestCase):
         for other in (hr, student):
             self.client.force_login(other)
             self.assertEqual(self.client.get(reverse("storage_usage")).status_code, 403)
+
+    def test_storage_page_reads_snapshot_without_recomputing_usage(self):
+        from django.urls import reverse
+        from tracker.services import storage
+
+        admin = User.objects.create_user("storage-admin", password="pw-12345", is_admin=True)
+        DatabaseStorageSnapshot.objects.create(
+            pk=1,
+            usage={
+                "vendor": "postgresql", "used_label": "10 MB", "free_label": "1014 MB",
+                "limit_label": "1.0 GB", "percent": 1.0, "bar_percent": 1.0,
+                "level": "ok", "tables": [],
+            },
+        )
+        self.client.force_login(admin)
+        with patch.object(storage, "database_usage", side_effect=AssertionError("unexpected live check")):
+            response = self.client.get(reverse("storage_usage"))
+        self.assertContains(response, "10 MB")
+
+    @override_settings(CRON_SECRET="cron-test-secret")
+    def test_storage_cron_requires_secret_and_saves_snapshot(self):
+        from django.urls import reverse
+        from tracker.services import storage
+
+        usage = {"percent": 12.5, "used_label": "128 MB"}
+        url = reverse("cron_check_storage")
+        self.assertEqual(self.client.get(url).status_code, 403)
+        with patch.object(storage, "database_usage", return_value=usage):
+            response = self.client.get(url, headers={"Authorization": "Bearer cron-test-secret"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(DatabaseStorageSnapshot.objects.get(pk=1).usage, usage)
+
+
+@override_settings(CRON_SECRET="cron-test-secret")
+class DailyMaintenanceCronTests(TestCase):
+    def test_single_cron_runs_all_maintenance_tasks(self):
+        from django.urls import reverse
+
+        url = reverse("cron_daily_maintenance")
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+        with (
+            patch("tracker.services.attendance.auto_close_stale", return_value=2),
+            patch("tracker.services.account_lock.lock_inactive_students", return_value=1),
+            patch("tracker.retention.purge_old_mock_data", return_value=3),
+            patch("tracker.services.storage.refresh_database_usage", return_value={"percent": 12.5}),
+        ):
+            response = self.client.get(url, headers={"Authorization": "Bearer cron-test-secret"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "attendance_closed": 2,
+            "students_locked": 1,
+            "mock_data_purged": 3,
+            "storage_percent": 12.5,
+        })
 
 
 class MockQueueTests(TestCase):

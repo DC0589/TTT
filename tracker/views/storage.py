@@ -8,4 +8,4 @@ from ..services import storage
 @admin_required
 @require_GET
 def storage_usage(request):
-    return render(request, "tracker/admin/storage.html", {"usage": storage.database_usage()})
+    return render(request, "tracker/admin/storage.html", {"usage": storage.latest_database_usage()})

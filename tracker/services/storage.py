@@ -3,6 +3,9 @@ import os
 
 from django.conf import settings
 from django.db import connection
+from django.utils import timezone
+
+from ..models import DatabaseStorageSnapshot
 
 WARN_PERCENT = 70
 CRITICAL_PERCENT = 90
@@ -70,3 +73,21 @@ def database_usage():
             for name, size, rows in tables[:15]
         ],
     }
+
+
+def refresh_database_usage():
+    usage = database_usage()
+    DatabaseStorageSnapshot.objects.update_or_create(
+        pk=1,
+        defaults={"usage": usage, "checked_at": timezone.now()},
+    )
+    return usage
+
+
+def latest_database_usage():
+    snapshot = DatabaseStorageSnapshot.objects.filter(pk=1).first()
+    if snapshot is None:
+        return None
+    usage = snapshot.usage.copy()
+    usage["checked_at"] = snapshot.checked_at
+    return usage

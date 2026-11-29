@@ -114,7 +114,15 @@ from .students import (  # noqa: F401
     hr_students,
     student_delete,
 )
-from .system import cron_close_attendance, cron_lock_inactive_students, cron_purge_mock_data, cron_score_mock, csrf_failure  # noqa: F401
+from .system import (  # noqa: F401
+    cron_check_storage,
+    cron_close_attendance,
+    cron_daily_maintenance,
+    cron_lock_inactive_students,
+    cron_purge_mock_data,
+    cron_score_mock,
+    csrf_failure,
+)
 from .support import (  # noqa: F401
     staff_support_chat,
     staff_support_inbox,
