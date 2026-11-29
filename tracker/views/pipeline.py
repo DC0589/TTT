@@ -51,7 +51,7 @@ def admin_team_tracker(request):
 
             try:
                 with transaction.atomic():
-                    students = list(User.objects.select_for_update().filter(
+                    students = list(User.objects.select_for_update(of=("self",)).filter(
                         pk__in=student_ids,
                         is_student=True,
                         pipeline_stage__in=ASSIGNABLE_STAGES,
