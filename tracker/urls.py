@@ -31,6 +31,7 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
 
     path("admin/dashboard/", v.admin_dashboard, name="admin_dashboard"),
+    path("admin/team-tracker/", v.admin_team_tracker, name="admin_team_tracker"),
     path("admin/hr-users/add/", v.admin_hr_user_add, name="admin_hr_user_add"),
     path("admin/students/add/", v.admin_student_add, name="admin_student_add"),
     path("admin/calendar/", v.admin_calendar, name="admin_calendar"),
@@ -100,6 +101,8 @@ urlpatterns = [
     path("admin/groups/<int:pk>/members/<int:student_id>/remove/", v.member_remove, name="member_remove"),
 
     path("student/dashboard/", v.student_dashboard, name="student_dashboard"),
+    path("teams/<slug:team_slug>/chat/", v.team_chat, name="team_chat"),
+    path("teams/<slug:team_slug>/chat/messages/", v.team_chat_messages, name="team_chat_messages"),
     path("hr/students/", v.hr_students, name="hr_students"),
     path("student/mock-interview/", v.student_mock_interview, name="student_mock_interview"),
     path("student/mock-interview/ai/", v.student_mock_interview_ai, name="student_mock_interview_ai"),

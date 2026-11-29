@@ -58,6 +58,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5v-1.2a5.5 5.5 0 0 1 11 0v1.2zM16 5.2a3.2 3.2 0 0 1 0 6.2M17 14a4.7 4.7 0 0 1 3.5 4.5v1"/></svg>
         <span>Batches</span>
       </a>
+      {% if user.is_admin %}
+      <a class="nav-link{% if request.resolver_match.url_name == 'admin_team_tracker' or request.resolver_match.url_name == 'team_chat' %} is-active{% endif %}" href="{% url 'admin_team_tracker' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 20v-1.4a5.5 5.5 0 0 1 11 0V20zM15 15a4.5 4.5 0 0 1 5.5 4"/></svg>
+        <span>Placement teams</span>
+      </a>
+      {% endif %}
       <a class="nav-link{% if request.resolver_match.url_name == 'staff_leaves' %} is-active{% endif %}" href="{% url 'staff_leaves' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.500v3M16 3.500v3M4 9.500h16M9 14l2 2 4-4"/></svg>
         <span>Leaves</span>

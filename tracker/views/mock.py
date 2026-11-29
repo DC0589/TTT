@@ -221,11 +221,13 @@ def _mock_progress(user):
 @student_required
 @require_GET
 def student_mock_interview(request):
-    mock_scoring.process_pending(max_items=1, time_budget=15)
+    if request.user.can_take_mocks:
+        mock_scoring.process_pending(max_items=1, time_budget=15)
     return render(request, "tracker/student/mock_interview.html", {
         "progress": _mock_progress(request.user),
         "ai_url": reverse("student_mock_interview_ai"),
         "health_url": reverse("student_mock_interview_health"),
+        "can_take_mock": request.user.can_take_mocks,
         "topics": list(MOCK_TOPICS) + sorted(
             set(MockQuestion.objects.filter(is_active=True).values_list("topic", flat=True)) - set(MOCK_TOPICS)
         ),
@@ -239,6 +241,8 @@ def student_mock_interview(request):
 
 @student_required
 def student_mock_interview_health(request):
+    if not request.user.can_take_mocks:
+        return JsonResponse({"error": "Mock practice is not available in your current stage."}, status=403)
     result = check_health(force=request.GET.get("refresh") == "1")
     public = {"status": result["status"], "message": result["message"]}
     return JsonResponse(public, status=200 if result["status"] != "down" else 503)
@@ -257,6 +261,8 @@ def student_mock_interview_ai(request):
         return JsonResponse({"error": "Consent is required before AI analysis."}, status=400)
 
     action = data.get("action")
+    if isinstance(action, str) and action in {"drain", "question"} and not request.user.can_take_mocks:
+        return JsonResponse({"error": "Mock practice is not available in your current stage."}, status=403)
     session_id = data.get("session_id")
     if action == "drain":
         scored = mock_scoring.process_pending(max_items=1, time_budget=DRAIN_SECONDS)

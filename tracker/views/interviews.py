@@ -55,11 +55,15 @@ def student_interviews(request):
     return render(request, "tracker/student/interviews.html", {
         "interviews": interviews,
         "view_mode": view_mode,
+        "can_add_interviews": request.user.can_add_interviews,
     })
 
 
 @student_required
 def student_interview_add(request):
+    if not request.user.can_add_interviews:
+        messages.info(request, "You can add interviews after moving to the Interview stage.")
+        return redirect("student_interviews")
     form = InterviewForm(request.POST or None, student=request.user)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():

@@ -3,7 +3,9 @@
 {% block content %}
 <section class="page-heading interview-list-heading">
   <div><p class="eyebrow">YOUR OPPORTUNITIES</p><h1>My interviews</h1><p>Every opportunity, every round, all in one place.</p></div>
+  {% if can_add_interviews %}
   <a class="button button-primary" href="{% url 'student_interview_add' %}"><span class="button-plus" aria-hidden="true">+</span> Add interview</a>
+  {% endif %}
 </section>
 {% if interviews %}
 <section class="interview-filters" aria-label="Filter interviews">
@@ -76,8 +78,10 @@
 {% else %}
 <div class="directory-empty-state interview-first-empty">
   <span class="empty-icon">✦</span><h2>Your interview list is ready.</h2>
-  <p>Add your first opportunity to keep its rounds, progress and outcome organized.</p>
+  <p>{% if can_add_interviews %}Add your first opportunity to keep its rounds, progress and outcome organized.{% else %}Your administrator will enable interview entry when you reach the Interview stage.{% endif %}</p>
+  {% if can_add_interviews %}
   <a class="button button-primary" href="{% url 'student_interview_add' %}">Add your first interview</a>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}

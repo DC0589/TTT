@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Placement teams{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">STUDENT PIPELINE</p><h1>Placement teams</h1><p>Switch teams to manage assigned students, their stage, interviews and feedback.</p></div>
+</section>
+{% if team %}
+<section class="panel">
+  <form method="get" class="progress-filter">
+    <label for="team-select">Team</label>
+    <select id="team-select" name="team" onchange="this.form.submit()">
+      {% for item in teams %}<option value="{{ item.slug }}"{% if team.pk == item.pk %} selected{% endif %}>{{ item.name }} · {{ item.lead_name }}</option>{% endfor %}
+    </select>
+    <noscript><button class="button button-quiet" type="submit">Switch team</button></noscript>
+    <a class="button button-quiet" href="{% url 'team_chat' team.slug %}">Open {{ team.name }} chat</a>
+  </form>
+</section>
+
+<section class="content-section">
+  <div class="section-heading"><div><p class="eyebrow">PIPELINE QUEUE</p><h2>Unassigned students</h2></div><span class="section-meta">Update stages before placing eligible students on a team</span></div>
+  <div class="panel">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Student</th><th>Current stage</th><th>Update stage</th></tr></thead>
+        <tbody>
+          {% for student in unassigned_page %}
+          <tr>
+            <td><a href="{% url 'admin_student_detail' student.pk %}">{{ student.get_full_name|default:student.username }}</a></td>
+            <td>{{ student.get_pipeline_stage_display }}</td>
+            <td>
+              <form method="post" class="progress-filter">
+                {% csrf_token %}<input type="hidden" name="team" value="{{ team.slug }}"><input type="hidden" name="action" value="stage"><input type="hidden" name="student_id" value="{{ student.pk }}">
+                <select name="pipeline_stage" aria-label="Stage for {{ student.username }}">
+                  {% for value, label in stage_choices %}<option value="{{ value }}"{% if student.pipeline_stage == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button class="text-button" type="submit">Save</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="3">Every student has been assigned to a placement team.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if unassigned_page.paginator.num_pages > 1 %}
+    <nav class="progress-filter" aria-label="Unassigned students pages">
+      {% if unassigned_page.has_previous %}<a class="button button-quiet" href="?team={{ team.slug }}&page={{ unassigned_page.previous_page_number }}">Previous</a>{% endif %}
+      <span class="section-meta">Page {{ unassigned_page.number }} of {{ unassigned_page.paginator.num_pages }}</span>
+      {% if unassigned_page.has_next %}<a class="button button-quiet" href="?team={{ team.slug }}&page={{ unassigned_page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+  </div>
+</section>
+
+<section class="content-section">
+  <div class="section-heading"><div><p class="eyebrow">TEAM ROSTER</p><h2>{{ team.name }} · {{ team.lead_name }}</h2></div><span class="section-meta">{{ roster|length }} assigned student{{ roster|length|pluralize }}</span></div>
+  <div class="panel">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Student</th><th>Stage</th><th>Mock performance</th><th>Interviews</th><th>Team assignment</th></tr></thead>
+        <tbody>
+          {% for student in roster %}
+          <tr>
+            <td><a href="{% url 'admin_student_detail' student.pk %}">{{ student.get_full_name|default:student.username }}</a></td>
+            <td>
+              <form method="post" class="progress-filter">
+                {% csrf_token %}<input type="hidden" name="team" value="{{ team.slug }}"><input type="hidden" name="action" value="stage"><input type="hidden" name="student_id" value="{{ student.pk }}">
+                <select name="pipeline_stage" aria-label="Stage for {{ student.username }}">
+                  {% for value, label in stage_choices %}<option value="{{ value }}"{% if student.pipeline_stage == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button class="text-button" type="submit">Save</button>
+              </form>
+            </td>
+            <td>{% if student.mock_avg is not None %}{{ student.mock_avg|floatformat:1 }}/5 · {{ student.mock_count }} mock{{ student.mock_count|pluralize }}{% else %}No ratings{% endif %}</td>
+            <td>{{ student.interview_count }}</td>
+            <td>
+              {% if teams|length > 1 %}<form method="post" class="progress-filter">
+                {% csrf_token %}<input type="hidden" name="team" value="{{ team.slug }}"><input type="hidden" name="action" value="move"><input type="hidden" name="student_id" value="{{ student.pk }}">
+                <select name="target_team" aria-label="Move {{ student.username }} to">
+                  {% for item in teams %}{% if item.pk != team.pk %}<option value="{{ item.slug }}">{{ item.name }}</option>{% endif %}{% endfor %}
+                </select>
+                <button class="text-button" type="submit">Move</button>
+              </form>{% endif %}
+              <form method="post">
+                {% csrf_token %}<input type="hidden" name="team" value="{{ team.slug }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="student_id" value="{{ student.pk }}">
+                <button class="text-button" type="submit">Unassign</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}<tr><td colspan="5">No students are assigned to this team yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="content-section">
+  <div class="section-heading"><div><p class="eyebrow">ADD PEOPLE</p><h2>Assign interview-stage students</h2></div></div>
+  <form method="post" class="panel">
+    {% csrf_token %}<input type="hidden" name="team" value="{{ team.slug }}"><input type="hidden" name="action" value="assign">
+    <label for="student-assignments">Unassigned students in Interview or Offer stage</label>
+    <select id="student-assignments" name="student_ids" multiple size="8" required>
+      {% for student in eligible_students %}<option value="{{ student.pk }}">{{ student.get_full_name|default:student.username }} · {{ student.get_pipeline_stage_display }}</option>{% empty %}<option disabled>No eligible unassigned students</option>{% endfor %}
+    </select>
+    <p class="section-meta">Use Ctrl (Windows) or Command (Mac) to select multiple students. Each student can belong to only one placement team.</p>
+    <button class="button button-primary" type="submit">Assign selected students</button>
+  </form>
+</section>
+
+<section class="insights-grid content-section">
+  <article class="panel insight-panel">
+    <div class="section-heading"><div><p class="eyebrow">UP NEXT</p><h2>Upcoming interviews</h2></div></div>
+    <div class="deadline-list">
+      {% for interview in upcoming_interviews %}
+      <div class="deadline-row"><span class="deadline-date"><strong>{{ interview.date_of_interview|date:"d" }}</strong><small>{{ interview.date_of_interview|date:"M" }}</small></span><span class="deadline-copy"><strong>{{ interview.company_name }} · {{ interview.role }}</strong><small>{{ interview.student.get_full_name|default:interview.student.username }}</small></span></div>
+      {% empty %}<div class="inline-empty"><span>No upcoming interviews for this team.</span></div>{% endfor %}
+    </div>
+  </article>
+  <article class="panel insight-panel">
+    <div class="section-heading"><div><p class="eyebrow">INTERVIEW FEEDBACK</p><h2>Latest round feedback</h2></div></div>
+    <div class="deadline-list">
+      {% for round in feedback_rounds %}
+      <div class="deadline-row"><span class="deadline-copy"><strong>{{ round.interview.student.get_full_name|default:round.interview.student.username }} · {{ round.interview.company_name }}</strong><small>{{ round.get_round_type_display|default:round.description }} · {{ round.interview.date_of_interview|date:"d M Y" }}</small><span>{{ round.feedback|truncatechars:180 }}</span></span></div>
+      {% empty %}<div class="inline-empty"><span>No interview feedback has been recorded for this team yet.</span></div>{% endfor %}
+    </div>
+  </article>
+</section>
+{% else %}
+<section class="panel"><p>No placement teams are configured.</p></section>
+{% endif %}
+{% endblock %}

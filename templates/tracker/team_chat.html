@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ team.name }} chat{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">SHARED PLACEMENT ROOM</p><h1>{{ team.name }} chat</h1><p>Team lead: {{ team.lead_name }} · Messages are visible to everyone assigned to this team and administrators.</p></div>
+  {% if user.is_admin %}<a class="button button-quiet" href="{% url 'admin_team_tracker' %}?team={{ team.slug }}">Back to team tracker</a>{% else %}<a class="button button-quiet" href="{% url 'student_dashboard' %}">Back to overview</a>{% endif %}
+</section>
+<section class="panel" data-team-chat data-messages-url="{% url 'team_chat_messages' team.slug %}" data-after="{{ latest_message_id }}">
+  <div class="deadline-list" data-chat-messages aria-live="polite">
+    {% for chat_message in chat_messages %}
+    <article class="deadline-row" data-message-id="{{ chat_message.pk }}">
+      <span class="deadline-copy"><strong>{{ chat_message.sender.get_full_name|default:chat_message.sender.username }}{% if chat_message.sender_id == user.pk %} · You{% endif %}</strong><small>{{ chat_message.created_at|date:"M d, g:i A" }}</small><span>{{ chat_message.body }}</span></span>
+    </article>
+    {% empty %}<p class="inline-empty" data-chat-empty>No messages yet. Start the conversation.</p>{% endfor %}
+  </div>
+  <form data-chat-form>
+    {% csrf_token %}
+    <label for="team-chat-body">Message your team</label>
+    <textarea id="team-chat-body" name="body" maxlength="2000" rows="3" required></textarea>
+    <p data-chat-error role="status" hidden></p>
+    <button class="button button-primary" type="submit">Send message</button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const room = document.querySelector('[data-team-chat]');
+  if (!room) return;
+  const list = room.querySelector('[data-chat-messages]');
+  const form = room.querySelector('[data-chat-form]');
+  const error = room.querySelector('[data-chat-error]');
+  const csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
+  let after = Number(room.dataset.after || 0);
+  let polling = false;
+
+  const append = (message) => {
+    if (message.id <= after) return;
+    list.querySelector('[data-chat-empty]')?.remove();
+    const article = document.createElement('article');
+    article.className = 'deadline-row';
+    article.dataset.messageId = message.id;
+    const copy = document.createElement('span');
+    copy.className = 'deadline-copy';
+    const sender = document.createElement('strong');
+    sender.textContent = message.sender + (message.is_mine ? ' · You' : '');
+    const time = document.createElement('small');
+    time.textContent = message.created_at;
+    const body = document.createElement('span');
+    body.textContent = message.body;
+    copy.append(sender, time, body);
+    article.append(copy);
+    list.append(article);
+    after = message.id;
+    room.dataset.after = String(after);
+  };
+
+  const poll = async () => {
+    if (document.hidden || polling) return;
+    polling = true;
+    try {
+      const response = await fetch(room.dataset.messagesUrl + '?after=' + after, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!response.ok) throw new Error('Could not load team messages.');
+      const data = await response.json();
+      data.messages.forEach(append);
+      error.hidden = true;
+    } catch (e) {
+      error.textContent = e.message;
+      error.hidden = false;
+    } finally {
+      polling = false;
+    }
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button[type=submit]');
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      const response = await fetch(room.dataset.messagesUrl, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+        body: new FormData(form)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not send your message.');
+      append(data.message);
+      form.reset();
+    } catch (e) {
+      error.textContent = e.message;
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  window.setInterval(poll, 30000);
+})();
+</script>
+{% endblock %}

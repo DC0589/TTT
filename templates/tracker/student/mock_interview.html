@@ -4,7 +4,8 @@
 <section class="page-heading">
   <div><p class="eyebrow">PRACTICE SESSION</p><h1>AI Mock Interview</h1><p>Choose an interview or a coding test and answer ten questions on your selected topic. Your results load when you finish.</p></div>
 </section>
-<div class="mock-interview" data-mock-interview data-ai-url="{{ ai_url }}" data-health-url="{{ health_url }}">
+<div class="mock-interview"{% if can_take_mock %} data-mock-interview data-ai-url="{{ ai_url }}" data-health-url="{{ health_url }}"{% endif %}>
+  {% if can_take_mock %}
   <section class="panel mock-setup" data-interview-setup>
     <div class="mock-readiness" aria-label="Session readiness">
       <div class="mock-readiness-top">
@@ -173,6 +174,9 @@
       </div>
     </form>
   </dialog>
+  {% else %}
+  <section class="panel"><p>Mock practice is available during the Learning and Mock stages. Your previous mock results remain available below.</p></section>
+  {% endif %}
   <div class="mock-progress-grid">
   {% include "tracker/_mock_progress.html" %}
   <section class="panel mock-rating-history">
