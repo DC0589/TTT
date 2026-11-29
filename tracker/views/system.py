@@ -56,6 +56,38 @@ def cron_purge_mock_data(request):
 
 
 @require_GET
+def cron_check_storage(request):
+    secret = settings.CRON_SECRET
+    supplied = request.headers.get("Authorization", "")
+    if not secret or not hmac.compare_digest(supplied, f"Bearer {secret}"):
+        raise PermissionDenied
+    from ..services import storage
+    usage = storage.refresh_database_usage()
+    return JsonResponse({"checked": True, "percent": usage["percent"]})
+
+
+@require_GET
+def cron_daily_maintenance(request):
+    secret = settings.CRON_SECRET
+    supplied = request.headers.get("Authorization", "")
+    if not secret or not hmac.compare_digest(supplied, f"Bearer {secret}"):
+        raise PermissionDenied
+    from ..retention import purge_old_mock_data
+    from ..services import account_lock, attendance, storage
+
+    closed = attendance.auto_close_stale()
+    locked = account_lock.lock_inactive_students()
+    purged = purge_old_mock_data()
+    usage = storage.refresh_database_usage()
+    return JsonResponse({
+        "attendance_closed": closed,
+        "students_locked": locked,
+        "mock_data_purged": purged,
+        "storage_percent": usage["percent"],
+    })
+
+
+@require_GET
 def cron_score_mock(request):
     secret = settings.CRON_SECRET
     supplied = request.headers.get("Authorization", "")
