@@ -6,12 +6,16 @@ from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import (
     PlacementTeam,
     StudentTeamAssignment,
     TeamChatMessage,
     User,
+    Group,
+    Interview,
+    InterviewRound,
 )
 
 
@@ -119,6 +123,29 @@ class PlacementTeamTests(TestCase):
         assignment = StudentTeamAssignment.objects.get(student=self.alice)
         self.assertEqual(assignment.team, self.loki)
         self.assertEqual(assignment.assigned_by, self.admin)
+
+    def test_tracker_shows_only_selected_team_interviews_and_feedback(self):
+        group = Group.objects.create(name="Team batch", admin=self.admin)
+        StudentTeamAssignment.objects.create(team=self.loki, student=self.alice)
+        StudentTeamAssignment.objects.create(team=self.ges, student=self.bob)
+        for student in (self.alice, self.bob):
+            interview = Interview.objects.create(
+                student=student, group=group, company_name="Example",
+                role="Developer", date_of_interview=timezone.localdate(),
+            )
+            InterviewRound.objects.create(
+                interview=interview, round_number=1, description="Technical",
+                feedback="Feedback",
+            )
+        self.client.force_login(self.admin)
+        with patch("tracker.views.pipeline.render", return_value=HttpResponse()) as render:
+            response = self.client.get(reverse("admin_team_tracker"), {"team": self.loki.slug})
+
+        self.assertEqual(response.status_code, 200)
+        context = render.call_args.args[2]
+        self.assertEqual([student.pk for student in context["roster"]], [self.alice.pk])
+        self.assertEqual([interview.student_id for interview in context["upcoming_interviews"]], [self.alice.pk])
+        self.assertEqual([rnd.interview.student_id for rnd in context["feedback_rounds"]], [self.alice.pk])
 
     def test_admin_can_update_stage_before_team_assignment(self):
         self.client.force_login(self.admin)
