@@ -3,9 +3,23 @@ from django.db import models
 
 
 class User(AbstractUser):
+    STAGE_LEARNING = "learning"
+    STAGE_MOCK = "mock"
+    STAGE_INTERVIEW = "interview"
+    STAGE_OFFER = "offer"
+    PIPELINE_STAGES = [
+        (STAGE_LEARNING, "Learning"),
+        (STAGE_MOCK, "Mock"),
+        (STAGE_INTERVIEW, "Interview"),
+        (STAGE_OFFER, "Offer"),
+    ]
+
     is_admin = models.BooleanField(default=False)
     is_student = models.BooleanField(default=False)
     is_hr = models.BooleanField(default=False)
+    pipeline_stage = models.CharField(
+        max_length=12, choices=PIPELINE_STAGES, default=STAGE_LEARNING, db_index=True,
+    )
     referred_by = models.CharField(max_length=150, blank=True)
     mobile_number = models.CharField(max_length=30, blank=True)
     graduation = models.CharField(max_length=150, blank=True)
@@ -48,6 +62,18 @@ class User(AbstractUser):
         """Ids of every admin who works on the same data as this user."""
         owner = self.data_owner
         return [owner.pk, *owner.data_partners.values_list("pk", flat=True)]
+
+    @property
+    def can_take_mocks(self):
+        return self.is_student and self.pipeline_stage in {
+            self.STAGE_LEARNING, self.STAGE_MOCK,
+        }
+
+    @property
+    def can_add_interviews(self):
+        return self.is_student and self.pipeline_stage in {
+            self.STAGE_INTERVIEW, self.STAGE_OFFER,
+        }
 
     def save(self, *args, **kwargs):
         if self.is_superuser:

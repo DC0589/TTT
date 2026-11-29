@@ -3,9 +3,15 @@
 {% block content %}
 {% include "tracker/_announcements.html" %}
 <section class="page-heading">
-  <div><p class="eyebrow">YOUR INTERVIEW JOURNEY</p><h1>Welcome back, {{ user.username }}.</h1><p>Every conversation is progress. Here’s your journey so far.</p></div>
-  <a class="button button-primary" href="{% url 'student_interviews' %}"><span class="button-plus" aria-hidden="true">+</span> Add interview</a>
+  <div><p class="eyebrow">YOUR INTERVIEW JOURNEY · {{ pipeline_stage|upper }} STAGE</p><h1>Welcome back, {{ user.username }}.</h1><p>Every conversation is progress. Here’s your journey so far.</p></div>
+  {% if can_add_interviews %}<a class="button button-primary" href="{% url 'student_interview_add' %}"><span class="button-plus" aria-hidden="true">+</span> Add interview</a>{% elif can_take_mocks %}<a class="button button-primary" href="{% url 'student_mock_interview' %}">Start a mock interview</a>{% endif %}
 </section>
+{% if team_assignment %}
+<section class="panel section-heading">
+  <div><p class="eyebrow">YOUR PLACEMENT TEAM</p><h2>{{ team_assignment.team.name }}</h2><p>Team lead: {{ team_assignment.team.lead_name }}</p></div>
+  <a class="button button-primary" href="{% url 'team_chat' team_assignment.team.slug %}">Open team chat</a>
+</section>
+{% endif %}
 {% if reminders %}
 <section class="panel reminder-panel" aria-label="Reminders">
   <div class="section-heading"><div><p class="eyebrow">REMINDERS</p><h2>Coming up this week</h2></div><a class="section-meta" href="{% url 'student_calendar' %}">Open interview calendar</a></div>

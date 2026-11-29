@@ -10,7 +10,9 @@ class InterviewJourneyTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = User.objects.create_user("journey-admin", is_admin=True)
-        cls.student = User.objects.create_user("journey-student", is_student=True)
+        cls.student = User.objects.create_user(
+            "journey-student", is_student=True, pipeline_stage=User.STAGE_INTERVIEW
+        )
         cls.other = User.objects.create_user("journey-other", is_student=True)
         cls.group = Group.objects.create(name="Journey batch", admin=cls.admin)
         GroupMembership.objects.create(group=cls.group, student=cls.student)

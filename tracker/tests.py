@@ -1126,6 +1126,8 @@ class ViewTests(Base):
             self.assertNotContains(response, "cdn.tailwindcss.com")
 
         self.client.force_login(self.alice)
+        self.alice.pipeline_stage = User.STAGE_INTERVIEW
+        self.alice.save(update_fields=["pipeline_stage"])
         for name, args in (
             ("student_dashboard", ()),
             ("student_courses", ()),
@@ -1252,6 +1254,8 @@ class ViewTests(Base):
 
     def test_student_adds_interview_only_for_own_group(self):
         outsider_group = Group.objects.create(name="Other", admin=self.admin)
+        self.alice.pipeline_stage = User.STAGE_INTERVIEW
+        self.alice.save(update_fields=["pipeline_stage"])
         self.client.force_login(self.alice)
         data = {"company_name": "Globex", "role": "QA", "date_of_interview": "2026-01-10",
                 "time_of_interview": "10:30", "interview_type": "walk_in", "first_round_type": "technical", "hr_name": "Pat", "hr_contact_number": "555"}
@@ -1268,6 +1272,8 @@ class ViewTests(Base):
         self.assertTrue(Interview.objects.filter(company_name="Globex", student=self.alice).exists())
 
     def test_student_saves_hr_contact_details(self):
+        self.alice.pipeline_stage = User.STAGE_INTERVIEW
+        self.alice.save(update_fields=["pipeline_stage"])
         self.client.force_login(self.alice)
         response = self.client.post(reverse("student_interview_add"), {
             "group": self.group.pk,
@@ -1823,7 +1829,10 @@ class AdminDashboardBatchFilterTests(TestCase):
 class InterviewTimeAndAdminCalendarTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user("adm7", password="pw", is_admin=True)
-        self.stu = User.objects.create_user("stu7", password="pw", is_student=True, created_by=self.admin)
+        self.stu = User.objects.create_user(
+            "stu7", password="pw", is_student=True, created_by=self.admin,
+            pipeline_stage=User.STAGE_INTERVIEW,
+        )
         self.group = Group.objects.create(name="B7", admin=self.admin)
         GroupMembership.objects.create(group=self.group, student=self.stu)
 
@@ -1860,7 +1869,10 @@ class InterviewManagementTests(TestCase):
     def setUp(self):
         import datetime
         self.admin = User.objects.create_user("adm6", password="pw", is_admin=True)
-        self.stu = User.objects.create_user("stu6", password="pw", is_student=True, created_by=self.admin)
+        self.stu = User.objects.create_user(
+            "stu6", password="pw", is_student=True, created_by=self.admin,
+            pipeline_stage=User.STAGE_INTERVIEW,
+        )
         self.group = Group.objects.create(name="B6", admin=self.admin)
         GroupMembership.objects.create(group=self.group, student=self.stu)
         self.today = timezone.localdate()
@@ -1977,7 +1989,10 @@ class RoundFlowTests(TestCase):
     def setUp(self):
         import datetime
         self.admin = User.objects.create_user("adm7", password="pw", is_admin=True)
-        self.stu = User.objects.create_user("stu7", password="pw", is_student=True, created_by=self.admin)
+        self.stu = User.objects.create_user(
+            "stu7", password="pw", is_student=True, created_by=self.admin,
+            pipeline_stage=User.STAGE_INTERVIEW,
+        )
         self.group = Group.objects.create(name="B7", admin=self.admin)
         GroupMembership.objects.create(group=self.group, student=self.stu)
         self.client.force_login(self.stu)

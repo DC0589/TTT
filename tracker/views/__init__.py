@@ -88,6 +88,11 @@ from .placements import (  # noqa: F401
     staff_selection_delete,
     staff_selections,
 )
+from .pipeline import (  # noqa: F401
+    admin_team_tracker,
+    team_chat,
+    team_chat_messages,
+)
 from .questions import (  # noqa: F401
     admin_question_add,
     admin_question_delete,

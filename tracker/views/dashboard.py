@@ -7,6 +7,7 @@ from django.utils import timezone
 from ..models import (
     Interview,
     InterviewNoteReply,
+    StudentTeamAssignment,
     StudentRegistrationRequest,
     User,
 )
@@ -99,10 +100,17 @@ def admin_dashboard(request):
 @student_required
 def student_dashboard(request):
     interviews = request.user.interviews.select_related("group", "status").prefetch_related("rounds")
+    team_assignment = StudentTeamAssignment.objects.select_related("team").filter(
+        student=request.user
+    ).first()
     return render(request, "tracker/student/dashboard.html", {
         "announcements": for_login(request),
         "groups": request.user.student_groups.all(), "interviews": interviews[:5],
         "active_tab": "overview",
+        "pipeline_stage": request.user.get_pipeline_stage_display(),
+        "can_add_interviews": request.user.can_add_interviews,
+        "can_take_mocks": request.user.can_take_mocks,
+        "team_assignment": team_assignment,
         "reminders": _reminders(request.user),
         "total": interviews.count(),
         "selected": interviews.filter(status__final_status="selected").count(),
