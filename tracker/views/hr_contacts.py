@@ -138,15 +138,11 @@ def student_delete_hr_call(request, pk):
 @staff_required
 @require_GET
 def admin_student_hr_contacts(request, student_id):
-    """View a student's HR contacts - admin view."""
+    """View a managed student's HR details."""
     student = get_object_or_404(managed_students(request.user), pk=student_id)
-    contacts = student.hr_contacts.select_related("interview")
-    calls = HRCall.objects.filter(student=student, hr_contact__student=student).select_related("hr_contact").order_by("-call_date")
-    
     return render(request, "tracker/admin/student_hr_contacts.html", {
         "student": student,
-        "hr_contacts": contacts,
-        "hr_calls": calls,
+        "hr_contacts": student.hr_contacts.all(),
     })
 
 

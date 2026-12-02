@@ -35,13 +35,27 @@ class HRContactTests(TestCase):
         self.assertContains(self.client.get(reverse("student_hr_contacts")), "Updated")
 
     def test_staff_profile_link_and_access_scope(self):
-        HRContact.objects.create(student=self.student, name="Recruiter", mobile_number="123", company="Example")
+        contact = HRContact.objects.create(
+            student=self.student, name="Recruiter", mobile_number="123",
+            email="hr@example.com", company="Example",
+        )
+        HRCall.objects.create(
+            student=self.student, hr_contact=contact, call_date="2026-12-01T10:00:00Z",
+            notes="Private call note",
+        )
         url = reverse("admin_student_hr_contacts", args=[self.student.pk])
         self.client.force_login(self.admin)
-        self.assertContains(self.client.get(reverse("admin_student_detail", args=[self.student.pk])), url)
+        profile = self.client.get(reverse("admin_student_detail", args=[self.student.pk]))
+        self.assertContains(profile, url)
+        self.assertContains(profile, "View HR details")
         response = self.client.get(url)
         self.assertContains(response, "Recruiter")
-        self.assertContains(response, "Call Log")
+        self.assertContains(response, "123")
+        self.assertContains(response, "hr@example.com")
+        self.assertContains(response, "Example")
+        self.assertNotContains(response, "Call Log")
+        self.assertNotContains(response, "Interview Contacts")
+        self.assertNotContains(response, "Private call note")
         self.client.force_login(self.other_admin)
         self.assertEqual(self.client.get(url).status_code, 404)
         self.client.force_login(self.other_student)
