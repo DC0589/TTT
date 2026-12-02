@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Student HR details{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">STUDENT CONTACTS</p>
+    <h1>HR details</h1>
+    <p>View HR details for your students, grouped by student.</p>
+  </div>
+  <a class="button button-primary" href="{% url 'admin_hr_contacts_export' %}">Export CSV</a>
+</section>
+
+<section class="content-section">
+  {% for student in page_obj %}
+  <article class="panel hr-student-card">
+    <h2><a href="{% url 'admin_student_detail' student.pk %}">{{ student.get_full_name|default:student.username }}</a></h2>
+    {% for contact in student.hr_contacts.all %}
+    <div class="hr-student-contact">
+      <h3>{{ contact.company|default:"Company not provided" }}</h3>
+      <dl class="hr-student-details">
+        <div><dt>HR name</dt><dd>{{ contact.name|default:"Not provided" }}</dd></div>
+        <div><dt>Mobile number</dt><dd>{% if contact.mobile_number %}<a href="tel:{{ contact.mobile_number }}">{{ contact.mobile_number }}</a>{% else %}Not provided{% endif %}</dd></div>
+        <div><dt>Email</dt><dd>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}Not provided{% endif %}</dd></div>
+      </dl>
+    </div>
+    {% empty %}
+    <p class="muted">No HR details added yet.</p>
+    {% endfor %}
+  </article>
+  {% empty %}
+  <div class="inline-empty"><span class="inline-empty-icon">◎</span><span>No students found.</span></div>
+  {% endfor %}
+</section>
+
+{% if page_obj.has_previous or page_obj.has_next %}
+<nav class="hr-student-pagination" aria-label="HR details pages">
+  {% if page_obj.has_previous %}<a class="button button-quiet" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="button button-quiet" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+
+<style>
+.hr-student-card { margin-bottom: 1rem; padding: 1.5rem; }
+.hr-student-card h2 { margin: 0; overflow-wrap: anywhere; }
+.hr-student-contact { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.hr-student-contact h3 { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.hr-student-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; margin: 0; }
+.hr-student-details dt { color: var(--muted); font-weight: 600; }
+.hr-student-details dd { margin: 0; overflow-wrap: anywhere; }
+.hr-student-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+</style>
+{% endblock %}

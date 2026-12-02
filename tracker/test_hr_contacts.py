@@ -1,4 +1,6 @@
+import csv
 from importlib import import_module
+from io import StringIO
 from types import SimpleNamespace
 
 from django.apps import apps
@@ -35,13 +37,27 @@ class HRContactTests(TestCase):
         self.assertContains(self.client.get(reverse("student_hr_contacts")), "Updated")
 
     def test_staff_profile_link_and_access_scope(self):
-        HRContact.objects.create(student=self.student, name="Recruiter", mobile_number="123", company="Example")
+        contact = HRContact.objects.create(
+            student=self.student, name="Recruiter", mobile_number="123",
+            email="hr@example.com", company="Example",
+        )
+        HRCall.objects.create(
+            student=self.student, hr_contact=contact, call_date="2026-12-01T10:00:00Z",
+            notes="Private call note",
+        )
         url = reverse("admin_student_hr_contacts", args=[self.student.pk])
         self.client.force_login(self.admin)
-        self.assertContains(self.client.get(reverse("admin_student_detail", args=[self.student.pk])), url)
+        profile = self.client.get(reverse("admin_student_detail", args=[self.student.pk]))
+        self.assertContains(profile, url)
+        self.assertContains(profile, "View HR details")
         response = self.client.get(url)
         self.assertContains(response, "Recruiter")
-        self.assertContains(response, "Call Log")
+        self.assertContains(response, "123")
+        self.assertContains(response, "hr@example.com")
+        self.assertContains(response, "Example")
+        self.assertNotContains(response, "Call Log")
+        self.assertNotContains(response, "Interview Contacts")
+        self.assertNotContains(response, "Private call note")
         self.client.force_login(self.other_admin)
         self.assertEqual(self.client.get(url).status_code, 404)
         self.client.force_login(self.other_student)
@@ -59,6 +75,74 @@ class HRContactTests(TestCase):
         self.assertFalse(HRCall.objects.exists())
         self.assertEqual(self.client.post(url, {**data, "hr_contact": own.pk}).status_code, 302)
         self.assertEqual(HRCall.objects.get().hr_contact, own)
+
+    def test_staff_directory_lists_managed_students_and_hr_details(self):
+        second = User.objects.create_user("second-student", is_student=True, created_by=self.admin)
+        HRContact.objects.create(
+            student=self.student, name="Recruiter One", mobile_number="111",
+            email="one@example.com", company="Company One",
+        )
+        HRContact.objects.create(student=self.student, name="Recruiter Two", mobile_number="222", company="Company Two")
+        HRContact.objects.create(student=self.other_student, name="Private Recruiter", mobile_number="333", company="Private")
+        url = reverse("admin_hr_contacts")
+        self.client.force_login(self.admin)
+        response = self.client.get(url)
+        for value in ("contacts-student", "Recruiter One", "one@example.com", "Company Two", "second-student", "No HR details added yet."):
+            self.assertContains(response, value)
+        self.assertNotContains(response, "Private Recruiter")
+        self.assertNotContains(response, "Call Log")
+        self.assertContains(response, f'href="{url}"')
+        self.assertIn(second, response.context["page_obj"].object_list)
+        hr = User.objects.create_user("contacts-hr", is_hr=True, created_by=self.admin)
+        self.client.force_login(hr)
+        response = self.client.get(url)
+        self.assertContains(response, "Recruiter One")
+        self.assertNotContains(response, "Private Recruiter")
+        self.client.force_login(self.other_student)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_staff_directory_paginates_students(self):
+        User.objects.bulk_create([
+            User(username=f"student-{i:02}", is_student=True, created_by=self.admin)
+            for i in range(25)
+        ])
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("admin_hr_contacts"))
+        self.assertContains(response, "Page 1 of 2")
+        self.assertContains(response, "Next")
+        response = self.client.get(reverse("admin_hr_contacts"), {"page": 2})
+        self.assertContains(response, "Page 2 of 2")
+        self.assertContains(response, "student-24")
+
+    def test_hr_details_export_includes_all_managed_students_and_is_csv_safe(self):
+        User.objects.bulk_create([
+            User(username=f"student-{i:02}", is_student=True, created_by=self.admin)
+            for i in range(25)
+        ])
+        HRContact.objects.create(
+            student=self.student, name="=Recruiter", mobile_number="+123",
+            email="hr@example.com", company="Example, Inc",
+        )
+        HRContact.objects.create(student=self.student, name="Second", mobile_number="456", company="Other")
+        HRContact.objects.create(student=self.other_student, name="Private", mobile_number="999", company="Hidden")
+        self.client.force_login(self.admin)
+        url = reverse("admin_hr_contacts_export")
+        self.assertContains(self.client.get(reverse("admin_hr_contacts")), url)
+        response = self.client.get(url, {"page": 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn('filename="student-hr-details.csv"', response["Content-Disposition"])
+        rows = list(csv.reader(StringIO(response.content.decode("utf-8"))))
+        self.assertEqual(rows[0], ["Student username", "Student name", "Company", "HR name", "HR mobile", "HR email"])
+        self.assertIn(["contacts-student", "contacts-student", "Example, Inc", "'=Recruiter", "'+123", "hr@example.com"], rows)
+        self.assertIn(["contacts-student", "contacts-student", "Other", "Second", "456", ""], rows)
+        self.assertIn(["student-24", "student-24", "", "", "", ""], rows)
+        self.assertNotIn("Private", response.content.decode("utf-8"))
+        hr = User.objects.create_user("export-hr", is_hr=True, created_by=self.admin)
+        self.client.force_login(hr)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.force_login(self.other_student)
+        self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_interview_populates_and_contact_edit_updates_interview(self):
         self.client.force_login(self.student)
