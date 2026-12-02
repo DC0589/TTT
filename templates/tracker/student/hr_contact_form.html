@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{% if form.instance.pk %}Edit{% else %}Add{% endif %} HR Contact{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'student_hr_contacts' %}">HR Details</a>
+  <span aria-hidden="true">/</span>
+  <span>{% if form.instance.pk %}Edit{% else %}Add{% endif %} Contact</span>
+</div>
+
+<section class="interview-hero">
+  <div class="interview-hero-copy">
+    <p class="eyebrow">HR DETAILS</p>
+    <h1>{% if form.instance.pk %}Edit{% else %}Add{% endif %} HR Contact</h1>
+    <p>Store HR contact information for companies you're interviewing with.</p>
+  </div>
+</section>
+
+<div class="panel" style="max-width: 600px; margin: 2rem auto;">
+  <form method="post" class="stack-form">
+    {% csrf_token %}
+    {% with form=form %}
+    {% include "tracker/_form.html" %}
+    {% endwith %}
+    
+    <div class="form-actions" style="display: flex; gap: 1rem; margin-top: 2rem;">
+      <button class="button button-primary" type="submit">
+        {% if form.instance.pk %}Update{% else %}Add{% endif %} Contact
+      </button>
+      <a class="button button-quiet" href="{% url 'student_hr_contacts' %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

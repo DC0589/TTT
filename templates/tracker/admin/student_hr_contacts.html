@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}{{ student.get_full_name }} - HR Details{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'admin_dashboard' %}">Admin</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ student.get_full_name }}</span>
+  <span aria-hidden="true">/</span>
+  <span>HR Details</span>
+</div>
+
+<section class="interview-hero">
+  <div class="interview-company-mark" aria-hidden="true">{{ student.get_full_name|slice:":1"|upper }}</div>
+  <div class="interview-hero-copy">
+    <p class="eyebrow">STUDENT HR CONTACTS</p>
+    <h1>{{ student.get_full_name }}</h1>
+    <p>{{ student.email }} <span class="meta-divider">·</span> {{ student.mobile_number }}</p>
+  </div>
+</section>
+
+<div class="panel" style="margin-top: 2rem;">
+  <div class="tabs-wrapper">
+    <div class="tabs" role="tablist">
+      <button class="tab-button active" role="tab" aria-selected="true" aria-controls="tab-contacts" data-tab="contacts">
+        Interview Contacts
+      </button>
+      <button class="tab-button" role="tab" aria-selected="false" aria-controls="tab-calls" data-tab="calls">
+        Call Log
+      </button>
+    </div>
+
+    <!-- Interview Contacts Tab -->
+    <div id="tab-contacts" class="tab-content active" role="tabpanel">
+      <div class="section-heading" style="margin-top: 1.5rem; margin-bottom: 1rem;">
+        <div>
+          <p class="eyebrow">INTERVIEW CONTACTS</p>
+          <h2>HR Details for {{ student.get_full_name }}</h2>
+          <p>Companies and HR contact information.</p>
+        </div>
+      </div>
+
+      {% if hr_contacts %}
+      <div class="hr-contacts-list">
+        {% for contact in hr_contacts %}
+        <div class="hr-contact-card panel" style="margin-bottom: 1rem; padding: 1.5rem;">
+          <div class="hr-contact-header" style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+            <div>
+              <h3 style="margin: 0; font-size: 1.1rem; color: var(--color-text);">{{ contact.company }}</h3>
+              {% if contact.interview %}
+              <small style="color: var(--color-text-secondary);">
+                Interview: <a href="{% url 'admin_interview_detail' contact.interview.pk %}">{{ contact.interview.company_name }}</a>
+              </small>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="hr-contact-details" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+              <p style="margin: 0.5rem 0; font-weight: 600; color: var(--color-text-secondary); font-size: 0.85rem;">HR Name</p>
+              <p style="margin: 0; color: var(--color-text);">{{ contact.name }}</p>
+            </div>
+            <div>
+              <p style="margin: 0.5rem 0; font-weight: 600; color: var(--color-text-secondary); font-size: 0.85rem;">Mobile Number</p>
+              <p style="margin: 0; color: var(--color-text);">
+                <a href="tel:{{ contact.mobile_number }}" style="color: inherit; text-decoration: none;">{{ contact.mobile_number }}</a>
+              </p>
+            </div>
+            <div>
+              <p style="margin: 0.5rem 0; font-weight: 600; color: var(--color-text-secondary); font-size: 0.85rem;">Email</p>
+              <p style="margin: 0; color: var(--color-text);">
+                <a href="mailto:{{ contact.email }}" style="color: inherit; text-decoration: none;">{{ contact.email }}</a>
+              </p>
+            </div>
+            <div>
+              <p style="margin: 0.5rem 0; font-weight: 600; color: var(--color-text-secondary); font-size: 0.85rem;">Added</p>
+              <p style="margin: 0; color: var(--color-text);">{{ contact.created_at|date:"d M Y, h:i A" }}</p>
+            </div>
+          </div>
+
+          {% if contact.updated_at %}
+          <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-border);">
+            <small style="color: var(--color-text-secondary);">Last modified: {{ contact.updated_at|date:"d M Y, h:i A" }}</small>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="inline-empty" style="padding: 2rem; text-align: center;">
+        <span class="inline-empty-icon">◎</span>
+        <p>No HR contacts added by this student yet.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Call Log Tab -->
+    <div id="tab-calls" class="tab-content" role="tabpanel">
+      <div class="section-heading" style="margin-top: 1.5rem; margin-bottom: 1rem;">
+        <div>
+          <p class="eyebrow">CALL LOG</p>
+          <h2>Interactions with HR</h2>
+          <p>Call history and interactions with HR contacts.</p>
+        </div>
+      </div>
+
+      {% if hr_calls %}
+      <div class="hr-calls-list">
+        {% for call in hr_calls %}
+        <div class="hr-call-card panel" style="margin-bottom: 1rem; padding: 1.5rem; border-left: 4px solid var(--color-primary);">
+          <div class="hr-call-header" style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                <span class="status-badge" style="font-size: 0.85rem;">{{ call.get_call_type_display }}</span>
+                <small style="color: var(--color-text-secondary);">{{ call.created_at|date:"d M Y, h:i A" }}</small>
+              </div>
+              {% if call.hr_contact %}
+              <p style="margin: 0; font-weight: 500;">
+                <strong>{{ call.hr_contact.name }}</strong> at {{ call.hr_contact.company }}
+              </p>
+              {% else %}
+              <p style="margin: 0; font-weight: 500;">HR Contact</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="hr-call-details">
+            {% if call.duration_minutes %}
+            <p style="margin: 0.25rem 0; color: var(--color-text);">
+              <strong>Duration:</strong> {{ call.duration_minutes }} minutes
+            </p>
+            {% endif %}
+            {% if call.notes %}
+            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-border);">
+              <p style="margin: 0.25rem 0; font-weight: 600; color: var(--color-text-secondary); font-size: 0.85rem;">Notes</p>
+              <p style="margin: 0; color: var(--color-text); white-space: pre-wrap;">{{ call.notes }}</p>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="inline-empty" style="padding: 2rem; text-align: center;">
+        <span class="inline-empty-icon">◎</span>
+        <p>No calls logged for this student.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<style>
+.tabs-wrapper {
+  margin-top: 1rem;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+  gap: 0;
+  margin-bottom: 0;
+}
+
+.tab-button {
+  padding: 1rem 1.5rem;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+  font-size: 0.95rem;
+}
+
+.tab-button:hover {
+  color: var(--color-text);
+  background: var(--color-bg-secondary);
+}
+
+.tab-button.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.inline-empty {
+  border: 1px dashed var(--color-border);
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  color: var(--color-text-secondary);
+  padding: 2rem;
+}
+
+.inline-empty-icon {
+  font-size: 2rem;
+  opacity: 0.5;
+}
+</style>
+
+<script>
+document.querySelectorAll('.tab-button').forEach(button => {
+  button.addEventListener('click', () => {
+    const tabName = button.dataset.tab;
+    
+    // Remove active class from all buttons and content
+    document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    
+    // Add active class to clicked button and corresponding content
+    button.classList.add('active');
+    button.setAttribute('aria-selected', 'true');
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+  });
+});
+</script>
+{% endblock %}
