@@ -54,6 +54,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.4a5.5 5.5 0 0 1 11 0V20zM16 5.2a3.2 3.2 0 0 1 0 6.2M17 14a4.7 4.7 0 0 1 3.5 4.5"/></svg>
         <span>Students</span>
       </a>
+      <a class="nav-link{% if request.resolver_match.url_name == 'admin_hr_contacts' or request.resolver_match.url_name == 'admin_student_hr_contacts' %} is-active{% endif %}" href="{% url 'admin_hr_contacts' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
+        <span>HR details</span>
+      </a>
       <a class="nav-link{% if request.resolver_match.url_name == 'admin_groups' or request.resolver_match.url_name == 'admin_group_detail' %} is-active{% endif %}" href="{% url 'admin_groups' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5v-1.2a5.5 5.5 0 0 1 11 0v1.2zM16 5.2a3.2 3.2 0 0 1 0 6.2M17 14a4.7 4.7 0 0 1 3.5 4.5v1"/></svg>
         <span>Batches</span>

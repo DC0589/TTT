@@ -1,5 +1,6 @@
 """Views for managing HR contacts and calls."""
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -133,6 +134,15 @@ def student_delete_hr_call(request, pk):
     call.delete()
     messages.success(request, "Call deleted successfully.")
     return redirect("student_hr_contacts")
+
+
+@staff_required
+@require_GET
+def admin_hr_contacts(request):
+    """List HR details for the staff member's students."""
+    students = managed_students(request.user).order_by("username", "pk").prefetch_related("hr_contacts")
+    page_obj = Paginator(students, 25).get_page(request.GET.get("page"))
+    return render(request, "tracker/admin/hr_contacts.html", {"page_obj": page_obj})
 
 
 @staff_required

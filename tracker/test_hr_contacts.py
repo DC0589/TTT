@@ -74,6 +74,44 @@ class HRContactTests(TestCase):
         self.assertEqual(self.client.post(url, {**data, "hr_contact": own.pk}).status_code, 302)
         self.assertEqual(HRCall.objects.get().hr_contact, own)
 
+    def test_staff_directory_lists_managed_students_and_hr_details(self):
+        second = User.objects.create_user("second-student", is_student=True, created_by=self.admin)
+        HRContact.objects.create(
+            student=self.student, name="Recruiter One", mobile_number="111",
+            email="one@example.com", company="Company One",
+        )
+        HRContact.objects.create(student=self.student, name="Recruiter Two", mobile_number="222", company="Company Two")
+        HRContact.objects.create(student=self.other_student, name="Private Recruiter", mobile_number="333", company="Private")
+        url = reverse("admin_hr_contacts")
+        self.client.force_login(self.admin)
+        response = self.client.get(url)
+        for value in ("contacts-student", "Recruiter One", "one@example.com", "Company Two", "second-student", "No HR details added yet."):
+            self.assertContains(response, value)
+        self.assertNotContains(response, "Private Recruiter")
+        self.assertNotContains(response, "Call Log")
+        self.assertContains(response, f'href="{url}"')
+        self.assertIn(second, response.context["page_obj"].object_list)
+        hr = User.objects.create_user("contacts-hr", is_hr=True, created_by=self.admin)
+        self.client.force_login(hr)
+        response = self.client.get(url)
+        self.assertContains(response, "Recruiter One")
+        self.assertNotContains(response, "Private Recruiter")
+        self.client.force_login(self.other_student)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_staff_directory_paginates_students(self):
+        User.objects.bulk_create([
+            User(username=f"student-{i:02}", is_student=True, created_by=self.admin)
+            for i in range(25)
+        ])
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("admin_hr_contacts"))
+        self.assertContains(response, "Page 1 of 2")
+        self.assertContains(response, "Next")
+        response = self.client.get(reverse("admin_hr_contacts"), {"page": 2})
+        self.assertContains(response, "Page 2 of 2")
+        self.assertContains(response, "student-24")
+
     def test_interview_populates_and_contact_edit_updates_interview(self):
         self.client.force_login(self.student)
         data = {
