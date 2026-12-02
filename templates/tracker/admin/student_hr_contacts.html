@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}{{ student.get_full_name }} - HR Details{% endblock %}
+{% block title %}{{ student.get_full_name|default:student.username }} - HR Details{% endblock %}
 {% block content %}
 <div class="breadcrumb">
-  <a href="{% url 'admin_dashboard' %}">Admin</a>
+  <a href="{% url 'admin_student_detail' student.pk %}">Student profile</a>
   <span aria-hidden="true">/</span>
-  <span>{{ student.get_full_name }}</span>
+  <span>{{ student.get_full_name|default:student.username }}</span>
   <span aria-hidden="true">/</span>
   <span>HR Details</span>
 </div>
 
 <section class="interview-hero">
-  <div class="interview-company-mark" aria-hidden="true">{{ student.get_full_name|slice:":1"|upper }}</div>
+  <div class="interview-company-mark" aria-hidden="true">{{ student.username|slice:":1"|upper }}</div>
   <div class="interview-hero-copy">
     <p class="eyebrow">STUDENT HR CONTACTS</p>
-    <h1>{{ student.get_full_name }}</h1>
-    <p>{{ student.email }} <span class="meta-divider">·</span> {{ student.mobile_number }}</p>
+    <h1>{{ student.get_full_name|default:student.username }}</h1>
+    <p>{{ student.email|default:"No email address provided" }}{% if student.mobile_number %} <span class="meta-divider">·</span> {{ student.mobile_number }}{% endif %}</p>
   </div>
 </section>
 
@@ -34,7 +34,7 @@
       <div class="section-heading" style="margin-top: 1.5rem; margin-bottom: 1rem;">
         <div>
           <p class="eyebrow">INTERVIEW CONTACTS</p>
-          <h2>HR Details for {{ student.get_full_name }}</h2>
+          <h2>HR Details for {{ student.get_full_name|default:student.username }}</h2>
           <p>Companies and HR contact information.</p>
         </div>
       </div>
@@ -111,7 +111,7 @@
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
                 <span class="status-badge" style="font-size: 0.85rem;">{{ call.get_call_type_display }}</span>
-                <small style="color: var(--color-text-secondary);">{{ call.created_at|date:"d M Y, h:i A" }}</small>
+                <small style="color: var(--color-text-secondary);">{{ call.call_date|date:"d M Y, h:i A" }}</small>
               </div>
               {% if call.hr_contact %}
               <p style="margin: 0; font-weight: 500;">
@@ -152,10 +152,16 @@
 <style>
 .tabs-wrapper {
   margin-top: 1rem;
+  --color-border: var(--line);
+  --color-text: var(--ink);
+  --color-text-secondary: var(--muted);
+  --color-bg-secondary: var(--canvas);
+  --color-primary: var(--accent);
 }
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--color-border);
   gap: 0;
   margin-bottom: 0;
@@ -216,6 +222,10 @@
   font-size: 2rem;
   opacity: 0.5;
 }
+@media (max-width: 600px) {
+  .hr-contact-header { flex-wrap: wrap; gap: 1rem; }
+  .hr-contact-details { grid-template-columns: 1fr !important; }
+}
 </style>
 
 <script>
@@ -224,7 +234,10 @@ document.querySelectorAll('.tab-button').forEach(button => {
     const tabName = button.dataset.tab;
     
     // Remove active class from all buttons and content
-    document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-button').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     
     // Add active class to clicked button and corresponding content

@@ -1836,7 +1836,7 @@ class InterviewTimeAndAdminCalendarTests(TestCase):
         self.group = Group.objects.create(name="B7", admin=self.admin)
         GroupMembership.objects.create(group=self.group, student=self.stu)
 
-    def test_hr_name_required_and_other_hr_details_optional_when_adding_interview(self):
+    def test_hr_name_and_mobile_required_when_adding_interview(self):
         self.client.force_login(self.stu)
         response = self.client.post(reverse("student_interview_add"), {
             "group": self.group.pk, "company_name": "Acme", "role": "Dev",
@@ -1847,6 +1847,11 @@ class InterviewTimeAndAdminCalendarTests(TestCase):
             "group": self.group.pk, "company_name": "Acme", "role": "Dev",
             "date_of_interview": "2026-01-10", "first_round_type": "coding",
             "hr_name": "Acme recruiter"})
+        self.assertIn("hr_contact_number", response.context["form"].errors)
+        response = self.client.post(reverse("student_interview_add"), {
+            "group": self.group.pk, "company_name": "Acme", "role": "Dev",
+            "date_of_interview": "2026-01-10", "first_round_type": "coding",
+            "hr_name": "Acme recruiter", "hr_contact_number": "1234567890"})
         self.assertEqual(response.status_code, 302)
         self.assertTrue(Interview.objects.exists())
 

@@ -19,6 +19,7 @@ from ..forms import (
 )
 from ..models import (
     Interview,
+    HRContact,
     InterviewRound,
     InterviewStatus,
 )
@@ -30,6 +31,19 @@ from ..permissions import student_required
 
 def _own_interview(request, pk):
     return get_object_or_404(Interview.objects.select_related("group"), pk=pk, student=request.user)
+
+
+def _update_hr_contact(interview):
+    HRContact.objects.update_or_create(
+        student=interview.student,
+        interview=interview,
+        defaults={
+            "name": interview.hr_name,
+            "mobile_number": interview.hr_contact_number,
+            "email": interview.hr_email,
+            "company": interview.company_name,
+        },
+    )
 
 
 @student_required
@@ -70,6 +84,7 @@ def student_interview_add(request):
             iv = form.save(commit=False)
             iv.student = request.user
             iv.save()
+            _update_hr_contact(iv)
             round_type = form.cleaned_data["first_round_type"]
             description = form.cleaned_data.get("first_round_description") or dict(
                 InterviewRound.TYPE_CHOICES
@@ -121,7 +136,9 @@ def student_interview_edit(request, pk):
         student=request.user,
     )
     if request.method == "POST" and form.is_valid():
-        form.save()
+        with transaction.atomic():
+            iv = form.save()
+            _update_hr_contact(iv)
         messages.success(request, "Interview details updated.")
         return redirect("student_interview_detail", pk=iv.pk)
     return render(request, "tracker/student/interview_form.html", {
