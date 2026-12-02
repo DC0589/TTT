@@ -1,0 +1,105 @@
+from importlib import import_module
+from types import SimpleNamespace
+
+from django.apps import apps
+from django.db import connection
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Group, GroupMembership, HRCall, HRContact, Interview, User
+
+
+class HRContactTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user("contacts-admin", is_admin=True)
+        cls.other_admin = User.objects.create_user("contacts-other-admin", is_admin=True)
+        cls.student = User.objects.create_user(
+            "contacts-student", is_student=True, pipeline_stage=User.STAGE_INTERVIEW
+        )
+        cls.other_student = User.objects.create_user("contacts-other", is_student=True)
+        cls.group = Group.objects.create(name="Contacts batch", admin=cls.admin)
+        GroupMembership.objects.create(group=cls.group, student=cls.student)
+
+    def test_student_navigation_and_contact_crud(self):
+        self.client.force_login(self.student)
+        response = self.client.get(reverse("student_hr_contacts"))
+        self.assertContains(response, reverse("student_hr_contacts"))
+        self.assertContains(response, "Interview Contacts")
+        self.assertContains(response, "Call Log")
+        data = {"name": "Recruiter", "mobile_number": "1234567890", "email": "hr@example.com", "company": "Example"}
+        self.assertEqual(self.client.post(reverse("student_add_hr_contact"), data).status_code, 302)
+        contact = HRContact.objects.get(student=self.student)
+        response = self.client.post(reverse("student_edit_hr_contact", args=[contact.pk]), {**data, "name": "Updated"})
+        self.assertEqual(response.status_code, 302)
+        self.assertContains(self.client.get(reverse("student_hr_contacts")), "Updated")
+
+    def test_staff_profile_link_and_access_scope(self):
+        HRContact.objects.create(student=self.student, name="Recruiter", mobile_number="123", company="Example")
+        url = reverse("admin_student_hr_contacts", args=[self.student.pk])
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("admin_student_detail", args=[self.student.pk])), url)
+        response = self.client.get(url)
+        self.assertContains(response, "Recruiter")
+        self.assertContains(response, "Call Log")
+        self.client.force_login(self.other_admin)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.other_student)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_call_contact_choices_and_submission_are_student_scoped(self):
+        own = HRContact.objects.create(student=self.student, name="Own", mobile_number="123", company="A")
+        other = HRContact.objects.create(student=self.other_student, name="Private", mobile_number="456", company="B")
+        self.client.force_login(self.student)
+        url = reverse("student_add_hr_call")
+        self.assertNotContains(self.client.get(url), "Private")
+        data = {"hr_contact": other.pk, "call_type": "outgoing", "call_date": "2026-12-01T10:00"}
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(HRCall.objects.exists())
+        self.assertEqual(self.client.post(url, {**data, "hr_contact": own.pk}).status_code, 302)
+        self.assertEqual(HRCall.objects.get().hr_contact, own)
+
+    def test_interview_populates_and_contact_edit_updates_interview(self):
+        self.client.force_login(self.student)
+        data = {
+            "group": self.group.pk, "company_name": "Example", "role": "Developer",
+            "date_of_interview": "2026-12-10", "hr_name": "Recruiter",
+            "hr_contact_number": "1234567890", "hr_email": "hr@example.com",
+            "first_round_type": "technical",
+        }
+        response = self.client.post(reverse("student_interview_add"), {**data, "hr_contact_number": ""})
+        self.assertIn("hr_contact_number", response.context["form"].errors)
+        self.assertEqual(self.client.post(reverse("student_interview_add"), data).status_code, 302)
+        interview = Interview.objects.get(student=self.student)
+        contact = HRContact.objects.get(interview=interview)
+        self.assertEqual(contact.mobile_number, "1234567890")
+        self.client.post(reverse("student_edit_hr_contact", args=[contact.pk]), {
+            "name": "Updated", "mobile_number": "9999999999", "company": "Example", "email": "new@example.com",
+        })
+        interview.refresh_from_db()
+        self.assertEqual(interview.hr_name, "Updated")
+        self.assertEqual(interview.hr_contact_number, "9999999999")
+        self.assertEqual(self.client.post(reverse("student_interview_edit", args=[interview.pk]), {
+            **data, "hr_name": "Edited from interview", "hr_contact_number": "8888888888",
+        }).status_code, 302)
+        contact.refresh_from_db()
+        self.assertEqual(contact.name, "Edited from interview")
+        self.assertEqual(contact.mobile_number, "8888888888")
+        self.client.force_login(self.admin)
+        self.assertContains(
+            self.client.get(reverse("admin_student_hr_contacts", args=[self.student.pk])),
+            "Edited from interview",
+        )
+
+    def test_existing_interview_details_are_backfilled_once(self):
+        interview = Interview.objects.create(
+            student=self.student, group=self.group, company_name="Legacy", role="Developer",
+            date_of_interview="2026-12-10", hr_name="Existing recruiter", hr_contact_number="123",
+        )
+        backfill = import_module("tracker.migrations.0061_backfill_interview_hr_contacts").backfill_contacts
+        backfill(apps, SimpleNamespace(connection=connection))
+        backfill(apps, SimpleNamespace(connection=connection))
+        contacts = HRContact.objects.filter(interview=interview)
+        self.assertEqual(contacts.count(), 1)
+        self.assertEqual(contacts.get().mobile_number, "123")

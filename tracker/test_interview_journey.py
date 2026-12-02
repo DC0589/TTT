@@ -22,6 +22,7 @@ class InterviewJourneyTests(TestCase):
         self.data = {
             "group": self.group.pk, "company_name": "Example", "role": "Developer",
             "date_of_interview": "2026-01-02", "hr_name": "Example recruiter",
+            "hr_contact_number": "9876543210",
             "first_round_type": "other",
             "first_round_description": "Client round", "round_count": "3",
             "round_2_type": "other", "round_2_description": "Casual manager discussion",
@@ -170,6 +171,7 @@ class InterviewJourneyTests(TestCase):
         response = self.client.post(reverse("student_interview_edit", args=[interview.pk]), {
             "group": self.group.pk, "company_name": "Example", "role": "Updated role",
             "date_of_interview": "2026-01-02", "hr_name": "Example recruiter",
+            "hr_contact_number": "9876543210",
         })
         self.assertEqual(response.status_code, 302)
         interview.refresh_from_db()

@@ -771,6 +771,10 @@ class HRContactForm(Styled, forms.ModelForm):
 
 
 class HRCallForm(Styled, forms.ModelForm):
+    def __init__(self, *args, student, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["hr_contact"].queryset = HRContact.objects.filter(student=student)
+
     class Meta:
         model = HRCall
         fields = ("hr_contact", "call_type", "call_date", "duration_minutes", "notes")
