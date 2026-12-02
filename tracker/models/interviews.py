@@ -182,3 +182,55 @@ class InterviewStatus(models.Model):
 
     def __str__(self):
         return f"{self.interview}: {self.final_status}"
+
+
+class HRContact(models.Model):
+    """Tracks HR contacts for interviews - shared between student and admin records."""
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hr_contacts")
+    interview = models.ForeignKey(Interview, on_delete=models.CASCADE, related_name="hr_contact_record", null=True, blank=True)
+    
+    name = models.CharField(max_length=150)
+    mobile_number = models.CharField(max_length=30)
+    email = models.EmailField(blank=True)
+    company = models.CharField(max_length=150)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "HR Contact"
+        verbose_name_plural = "HR Contacts"
+
+    def __str__(self):
+        return f"{self.name} - {self.company}"
+
+
+class HRCall(models.Model):
+    """Tracks calls and interactions with HR contacts."""
+    student = models.ForeignKey(User, on_delete=models.CASCADE, related_name="hr_calls")
+    hr_contact = models.ForeignKey(HRContact, on_delete=models.CASCADE, related_name="calls")
+    
+    CALL_TYPE_CHOICES = [
+        ("outgoing", "Outgoing Call"),
+        ("incoming", "Incoming Call"),
+        ("scheduled", "Scheduled Call"),
+        ("missed", "Missed Call"),
+        ("message", "Message"),
+    ]
+    
+    call_type = models.CharField(max_length=20, choices=CALL_TYPE_CHOICES, default="outgoing")
+    call_date = models.DateTimeField()
+    duration_minutes = models.IntegerField(null=True, blank=True, help_text="Duration in minutes")
+    notes = models.TextField(blank=True, help_text="Notes about the call or interaction")
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-call_date"]
+        verbose_name = "HR Call"
+        verbose_name_plural = "HR Calls"
+
+    def __str__(self):
+        return f"{self.get_call_type_display()} - {self.hr_contact.name} on {self.call_date.date()}"

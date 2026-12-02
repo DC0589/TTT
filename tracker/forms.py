@@ -12,6 +12,8 @@ from .models import (
     AttendanceSettings,
     Group,
     GroupMembership,
+    HRCall,
+    HRContact,
     Interview,
     InterviewNote,
     InterviewRound,
@@ -289,6 +291,7 @@ class InterviewForm(Styled, forms.ModelForm):
                 student.memberships.order_by("-joined_at").values_list("group_id", flat=True).first()
             )
         self.fields["hr_name"].required = True
+        self.fields["hr_contact_number"].required = True
         self.student = student
         if not self.instance.pk:
             self.fields["round_count"] = forms.IntegerField(
@@ -741,3 +744,47 @@ class StudentBreakForm(Styled, forms.ModelForm):
         if start and end and end < start:
             self.add_error("end_date", "Last day must be on or after the first day.")
         return data
+
+
+class HRContactForm(Styled, forms.ModelForm):
+    class Meta:
+        model = HRContact
+        fields = ("name", "mobile_number", "email", "company")
+        labels = {
+            "name": "HR Name",
+            "mobile_number": "Mobile Number",
+            "email": "Email Address",
+            "company": "Company Name",
+        }
+        widgets = {
+            "name": forms.TextInput(attrs={"class": INPUT, "placeholder": "HR contact name"}),
+            "mobile_number": forms.TextInput(attrs={"class": INPUT, "placeholder": "+91-XXXXXXXXXX", "type": "tel"}),
+            "email": forms.EmailInput(attrs={"class": INPUT, "placeholder": "hr@company.com"}),
+            "company": forms.TextInput(attrs={"class": INPUT, "placeholder": "Company name"}),
+        }
+
+    def clean_mobile_number(self):
+        mobile = self.cleaned_data.get("mobile_number")
+        if mobile and not mobile.replace("+", "").replace("-", "").replace(" ", "").isdigit():
+            raise forms.ValidationError("Enter a valid mobile number.")
+        return mobile
+
+
+class HRCallForm(Styled, forms.ModelForm):
+    class Meta:
+        model = HRCall
+        fields = ("hr_contact", "call_type", "call_date", "duration_minutes", "notes")
+        labels = {
+            "hr_contact": "HR Contact",
+            "call_type": "Call Type",
+            "call_date": "Date & Time",
+            "duration_minutes": "Duration (minutes)",
+            "notes": "Notes",
+        }
+        widgets = {
+            "hr_contact": forms.Select(attrs={"class": INPUT}),
+            "call_type": forms.Select(attrs={"class": INPUT}),
+            "call_date": forms.DateTimeInput(attrs={"class": INPUT, "type": "datetime-local"}),
+            "duration_minutes": forms.NumberInput(attrs={"class": INPUT, "placeholder": "Duration in minutes", "min": "1"}),
+            "notes": forms.Textarea(attrs={"class": INPUT, "rows": 4, "placeholder": "Add details about the call..."}),
+        }

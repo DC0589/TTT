@@ -71,6 +71,7 @@ from .interviews import (  # noqa: F401
     student_interview_progress,
     student_interviews,
 )
+from . import hr_contacts  # noqa: F401
 from .mock import (  # noqa: F401
     admin_mock_interviews,
     admin_mock_interviews_export,

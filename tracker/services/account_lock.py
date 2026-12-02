@@ -108,8 +108,6 @@ def _inactive_working_days(student, last_active, now):
 
 
 def _has_exceeded_inactivity(student, last_active, now):
-    if now - last_active < inactivity_limit():
-        return False
     return _inactive_working_days(student, last_active, now) >= settings.INACTIVITY_LOCK_DAYS
 
 
@@ -141,7 +139,7 @@ def lock_inactive_students():
                 Coalesce("latest_seen", "date_joined"),
             ),
         )
-        .filter(last_active__lte=now - inactivity_limit())
+        .filter(last_active__lte=now - timedelta(days=1))
     )
     stale_ids = [
         student.pk

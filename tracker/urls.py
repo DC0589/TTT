@@ -140,4 +140,15 @@ urlpatterns = [
     path("student/interviews/<int:pk>/rounds/add/", v.round_add, name="round_add"),
     path("student/rounds/<int:pk>/update/", v.round_update, name="round_update"),
     path("admin/interviews/<int:pk>/", v.admin_interview_detail, name="admin_interview_detail"),
+
+    # HR Contact URLs
+    path("student/hr-contacts/", v.hr_contacts.student_hr_contacts, name="student_hr_contacts"),
+    path("student/hr-contacts/add/", v.hr_contacts.student_add_hr_contact, name="student_add_hr_contact"),
+    path("student/hr-contacts/<int:pk>/edit/", v.hr_contacts.student_edit_hr_contact, name="student_edit_hr_contact"),
+    path("student/hr-contacts/<int:pk>/delete/", v.hr_contacts.student_delete_hr_contact, name="student_delete_hr_contact"),
+    path("student/hr-calls/add/", v.hr_contacts.student_add_hr_call, name="student_add_hr_call"),
+    path("student/hr-calls/<int:pk>/edit/", v.hr_contacts.student_edit_hr_call, name="student_edit_hr_call"),
+    path("student/hr-calls/<int:pk>/delete/", v.hr_contacts.student_delete_hr_call, name="student_delete_hr_call"),
+    path("admin/students/<int:student_id>/hr-contacts/", v.hr_contacts.admin_student_hr_contacts, name="admin_student_hr_contacts"),
+    path("admin/populate-hr-contact/<int:student_id>/", v.hr_contacts.admin_populate_hr_contact, name="admin_populate_hr_contact"),
 ]
