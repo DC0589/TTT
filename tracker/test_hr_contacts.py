@@ -1,4 +1,6 @@
+import csv
 from importlib import import_module
+from io import StringIO
 from types import SimpleNamespace
 
 from django.apps import apps
@@ -111,6 +113,36 @@ class HRContactTests(TestCase):
         response = self.client.get(reverse("admin_hr_contacts"), {"page": 2})
         self.assertContains(response, "Page 2 of 2")
         self.assertContains(response, "student-24")
+
+    def test_hr_details_export_includes_all_managed_students_and_is_csv_safe(self):
+        User.objects.bulk_create([
+            User(username=f"student-{i:02}", is_student=True, created_by=self.admin)
+            for i in range(25)
+        ])
+        HRContact.objects.create(
+            student=self.student, name="=Recruiter", mobile_number="+123",
+            email="hr@example.com", company="Example, Inc",
+        )
+        HRContact.objects.create(student=self.student, name="Second", mobile_number="456", company="Other")
+        HRContact.objects.create(student=self.other_student, name="Private", mobile_number="999", company="Hidden")
+        self.client.force_login(self.admin)
+        url = reverse("admin_hr_contacts_export")
+        self.assertContains(self.client.get(reverse("admin_hr_contacts")), url)
+        response = self.client.get(url, {"page": 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn('filename="student-hr-details.csv"', response["Content-Disposition"])
+        rows = list(csv.reader(StringIO(response.content.decode("utf-8"))))
+        self.assertEqual(rows[0], ["Student username", "Student name", "Company", "HR name", "HR mobile", "HR email"])
+        self.assertIn(["contacts-student", "contacts-student", "Example, Inc", "'=Recruiter", "'+123", "hr@example.com"], rows)
+        self.assertIn(["contacts-student", "contacts-student", "Other", "Second", "456", ""], rows)
+        self.assertIn(["student-24", "student-24", "", "", "", ""], rows)
+        self.assertNotIn("Private", response.content.decode("utf-8"))
+        hr = User.objects.create_user("export-hr", is_hr=True, created_by=self.admin)
+        self.client.force_login(hr)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.force_login(self.other_student)
+        self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_interview_populates_and_contact_edit_updates_interview(self):
         self.client.force_login(self.student)

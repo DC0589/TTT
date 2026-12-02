@@ -1,8 +1,10 @@
 """Views for managing HR contacts and calls."""
+import csv
+
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
@@ -10,6 +12,7 @@ from ..forms import HRCallForm, HRContactForm
 from ..models import HRCall, HRContact
 from ..permissions import staff_required, student_required
 from ..services.account_lock import managed_students
+from .mock import _csv_safe
 
 
 @student_required
@@ -143,6 +146,28 @@ def admin_hr_contacts(request):
     students = managed_students(request.user).order_by("username", "pk").prefetch_related("hr_contacts")
     page_obj = Paginator(students, 25).get_page(request.GET.get("page"))
     return render(request, "tracker/admin/hr_contacts.html", {"page_obj": page_obj})
+
+
+@staff_required
+@require_GET
+def admin_hr_contacts_export(request):
+    """Export all managed students and their HR details."""
+    students = managed_students(request.user).order_by("username", "pk").prefetch_related("hr_contacts")
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="student-hr-details.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["Student username", "Student name", "Company", "HR name", "HR mobile", "HR email"])
+    for student in students:
+        for contact in student.hr_contacts.all() or [None]:
+            row = [
+                student.username, student.get_full_name() or student.username,
+                contact.company if contact else "",
+                contact.name if contact else "",
+                contact.mobile_number if contact else "",
+                contact.email if contact else "",
+            ]
+            writer.writerow([_csv_safe(value) for value in row])
+    return response
 
 
 @staff_required

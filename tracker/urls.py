@@ -150,5 +150,6 @@ urlpatterns = [
     path("student/hr-calls/<int:pk>/edit/", v.hr_contacts.student_edit_hr_call, name="student_edit_hr_call"),
     path("student/hr-calls/<int:pk>/delete/", v.hr_contacts.student_delete_hr_call, name="student_delete_hr_call"),
     path("admin/hr-contacts/", v.hr_contacts.admin_hr_contacts, name="admin_hr_contacts"),
+    path("admin/hr-contacts/export/", v.hr_contacts.admin_hr_contacts_export, name="admin_hr_contacts_export"),
     path("admin/students/<int:student_id>/hr-contacts/", v.hr_contacts.admin_student_hr_contacts, name="admin_student_hr_contacts"),
 ]
