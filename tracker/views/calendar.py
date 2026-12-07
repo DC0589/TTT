@@ -21,7 +21,7 @@ BATCH_COLORS = ["#4f46e5", "#0891b2", "#16a34a", "#d97706", "#db2777", "#7c3aed"
 
 
 STATUS_LABELS = {
-    "scheduled": "Scheduled", "attended": "Attended", "selected": "Selected",
+    "pending": "Pending", "attended": "Attended", "selected": "Selected",
     "rejected": "Not selected", "no_show": "No-show", "rescheduled": "Rescheduled",
 }
 
@@ -45,6 +45,8 @@ def _schedule_events(user, start, end):
     events = []
     interviews = user.interviews.filter(date_of_interview__range=(start, end)).select_related("group", "status")
     for iv in interviews:
+        if not iv.attendance:
+            continue
         events.append(_interview_event(
             iv, reverse("student_interview_detail", args=[iv.pk]), f"{iv.company_name} interview"))
     rounds = InterviewRound.objects.filter(
@@ -167,7 +169,7 @@ def admin_calendar(request):
         events = [
             _interview_event(iv, reverse("admin_interview_detail", args=[iv.pk]),
                              f"{iv.student.username} · {iv.company_name}")
-            for iv in qs
+            for iv in qs if iv.attendance
         ]
         events.sort(key=lambda e: (e["date"], e.get("time") or time.min, e["title"]))
         return events

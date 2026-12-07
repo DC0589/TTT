@@ -81,7 +81,7 @@ class Interview(models.Model):
         if final == "not-selected":
             return "rejected"
         return {"attended": "attended", "no_show": "no_show", "rescheduled": "rescheduled"}.get(
-            self.attendance, "scheduled")
+            self.attendance, "pending")
 
     @property
     def progress(self):
