@@ -9,6 +9,7 @@ BADGES = {
     "not-selected": "status-not-selected",
     "in-progress": "status-in-progress",
     "pending": "status-pending",
+    "attended": "status-in-progress",
     "cleared": "status-cleared",
     "rejected": "status-rejected",
 }
@@ -101,7 +102,7 @@ class Interview(models.Model):
             "completed": completed,
             "pending": len(rounds) - completed,
             "percentage": round(100 * completed / len(rounds)) if rounds else 0,
-            "next": next((r for r in rounds if r.status == InterviewRound.PENDING), None),
+            "next": next((r for r in rounds if r.status in (InterviewRound.PENDING, InterviewRound.ATTENDED)), None),
         }
 
 
@@ -128,8 +129,8 @@ class InterviewNoteReply(models.Model):
 
 
 class InterviewRound(models.Model):
-    PENDING, CLEARED, REJECTED = "pending", "cleared", "rejected"
-    STATUS_CHOICES = [(PENDING, "Pending"), (CLEARED, "Cleared"), (REJECTED, "Rejected")]
+    PENDING, ATTENDED, CLEARED, REJECTED = "pending", "attended", "cleared", "rejected"
+    STATUS_CHOICES = [(PENDING, "Pending"), (ATTENDED, "Attended"), (CLEARED, "Cleared"), (REJECTED, "Rejected")]
 
     TYPE_CHOICES = [
         ("aptitude", "Aptitude / online test"), ("coding", "Coding round"),
