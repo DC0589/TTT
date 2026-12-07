@@ -42,27 +42,43 @@ def _interview_event(iv, url, title):
 
 
 def _schedule_events(user, start, end):
-    events = []
     interviews = user.interviews.filter(date_of_interview__range=(start, end)).select_related("group", "status")
-    for iv in interviews:
-        if not iv.attendance:
-            continue
-        events.append(_interview_event(
-            iv, reverse("student_interview_detail", args=[iv.pk]), f"{iv.company_name} interview"))
     rounds = InterviewRound.objects.filter(
         interview__student=user, scheduled_date__range=(start, end),
     ).select_related("interview__group")
+    return _calendar_events(interviews, rounds)
+
+
+def _calendar_events(interviews, rounds, staff=False):
+    rounds = list(rounds)
+    first_round_slots = {
+        (rnd.interview_id, rnd.scheduled_date, rnd.scheduled_time)
+        for rnd in rounds if rnd.round_number == 1
+    }
+    url_name = "admin_interview_detail" if staff else "student_interview_detail"
+    events = [
+        _interview_event(
+            iv, reverse(url_name, args=[iv.pk]),
+            f"{iv.student.username} · {iv.company_name}" if staff else f"{iv.company_name} interview",
+        )
+        for iv in interviews
+        if (iv.pk, iv.date_of_interview, iv.time_of_interview) not in first_round_slots
+    ]
     for rnd in rounds:
         iv = rnd.interview
-        if (rnd.round_number == 1 and rnd.scheduled_date == iv.date_of_interview
-                and rnd.scheduled_time == iv.time_of_interview):
-            continue
+        title = f"{iv.student.username} · {iv.company_name}: {rnd.description}" if staff else (
+            f"{iv.company_name}: {rnd.description}"
+        )
         events.append({
-            "date": rnd.scheduled_date, "kind": "round", "status": "round", "status_label": "Round",
-            "title": f"{rnd.interview.company_name}: {rnd.description}",
+            "date": rnd.scheduled_date, "kind": "round",
+            "status": {
+                InterviewRound.PENDING: "pending", InterviewRound.ATTENDED: "attended",
+                InterviewRound.REJECTED: "rejected",
+            }.get(rnd.status, "round"),
+            "status_label": rnd.get_status_display(), "title": title,
             "detail": f"Round {rnd.round_number} - {rnd.get_status_display()}",
             "time": rnd.scheduled_time,
-            "url": reverse("student_interview_detail", args=[rnd.interview_id]),
+            "url": reverse(url_name, args=[rnd.interview_id]),
             "done": rnd.status != InterviewRound.PENDING,
             "color": _batch_color(rnd.interview.group_id), "batch": rnd.interview.group.name,
         })
@@ -164,19 +180,21 @@ def admin_calendar(request):
         qs = Interview.objects.filter(
             group__admin=owner, date_of_interview__range=(start, end),
         ).select_related("student", "group", "status")
+        rounds = InterviewRound.objects.filter(
+            interview__group__admin=owner, scheduled_date__range=(start, end),
+        ).select_related(
+            "interview__student", "interview__group",
+        )
         if selected:
             qs = qs.filter(group=selected)
-        events = [
-            _interview_event(iv, reverse("admin_interview_detail", args=[iv.pk]),
-                             f"{iv.student.username} · {iv.company_name}")
-            for iv in qs if iv.attendance
-        ]
-        events.sort(key=lambda e: (e["date"], e.get("time") or time.min, e["title"]))
-        return events
+            rounds = rounds.filter(interview__group=selected)
+        return _calendar_events(qs, rounds, staff=True)
 
     ctx = _calendar_context(request, fetch)
     today = timezone.localdate()
-    upcoming = Interview.objects.filter(group__admin=owner, date_of_interview__gte=today).select_related(
+    upcoming = Interview.objects.filter(
+        group__admin=owner, date_of_interview__gte=today,
+    ).select_related(
         "student", "group").order_by("date_of_interview", "time_of_interview", "company_name")
     if selected:
         upcoming = upcoming.filter(group=selected)

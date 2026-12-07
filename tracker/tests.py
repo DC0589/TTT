@@ -1747,10 +1747,11 @@ class PrepTrackerTests(TestCase):
     def test_first_round_on_interview_date_is_not_duplicated(self):
         from tracker.views.calendar import _schedule_events
         self.rnd.scheduled_date = self.iv.date_of_interview
+        self.rnd.status = InterviewRound.ATTENDED
         self.rnd.save()
         events = _schedule_events(
             self.student, self.iv.date_of_interview, self.iv.date_of_interview)
-        self.assertEqual([e["kind"] for e in events], ["interview"])
+        self.assertEqual([e["kind"] for e in events], ["round"])
 
 
 class RetentionTests(TestCase):
@@ -1860,7 +1861,8 @@ class InterviewTimeAndAdminCalendarTests(TestCase):
         today = timezone.localdate()
         Interview.objects.create(
             student=self.stu, group=self.group, company_name="Initech", role="Dev",
-            date_of_interview=today, time_of_interview=datetime.time(15, 30))
+            date_of_interview=today, time_of_interview=datetime.time(15, 30),
+            attendance=Interview.ATTENDED)
         self.client.force_login(self.admin)
         response = self.client.get(reverse("admin_calendar"))
         self.assertContains(response, "stu7 · Initech")
@@ -1962,10 +1964,13 @@ class InterviewManagementTests(TestCase):
         self.assertEqual(self.iv.attendance, "rescheduled")
 
     def test_calendar_views_and_more_popup(self):
+        self.iv.attendance = Interview.ATTENDED
+        self.iv.save(update_fields=["attendance"])
         for i in range(4):
             Interview.objects.create(
                 student=self.stu, group=self.group, company_name=f"Co{i}", role="R",
-                date_of_interview=self.today, interview_type="walk_in", hr_name="h", hr_contact_number="1")
+                date_of_interview=self.today, interview_type="walk_in", hr_name="h", hr_contact_number="1",
+                attendance=Interview.ATTENDED)
         self.client.force_login(self.admin)
         base = reverse("admin_calendar")
         month = self.client.get(base)

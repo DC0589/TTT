@@ -401,7 +401,7 @@ class RoundStatusForm(forms.ModelForm):
         status = data.get("status")
         feedback = (data.get("feedback") or "").strip()
         data["feedback"] = feedback
-        if status and status != InterviewRound.PENDING:
+        if status in (InterviewRound.CLEARED, InterviewRound.REJECTED):
             rnd = self.instance
             if rnd.scheduled_date:
                 from datetime import datetime

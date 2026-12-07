@@ -265,7 +265,7 @@ def round_add(request, pk):
     iv = _own_interview(request, pk)
     if iv.final_status != "in-progress" and request.POST.get("edit_mode") != "1":
         return JsonResponse({"error": "Open this interview in edit mode to change its rounds."}, status=409)
-    if iv.rounds.filter(status=InterviewRound.PENDING).exists():
+    if iv.rounds.filter(status__in=(InterviewRound.PENDING, InterviewRound.ATTENDED)).exists():
         return JsonResponse({"error": "Update the result of your current round before adding the next one."}, status=400)
     if iv.rounds.filter(status=InterviewRound.REJECTED).exists():
         return JsonResponse({"error": "You were rejected in an earlier round."}, status=400)
