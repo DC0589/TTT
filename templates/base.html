@@ -12,12 +12,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=70">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=71">
 </head>
 <body class="{% if user.is_authenticated %}app-body{% else %}auth-body{% endif %}">
 {% if user.is_authenticated %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
+    <button class="sidebar-collapse-toggle" type="button" data-sidebar-collapse-toggle aria-label="Collapse sidebar" aria-expanded="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
+    </button>
     <a class="brand" href="{% url 'home' %}" aria-label="Tweak Talent Technologies home">
       <span class="brand-mark" aria-hidden="true"><img class="brand-symbol" src="{% static 'images/ttt-mark.png' %}" alt=""></span>
       <span class="brand-name"><strong>TWEAK TALENT</strong><small>TECHNOLOGIES</small></span>
@@ -300,7 +303,7 @@
   });
 </script>
 {% if user.is_authenticated and user.is_admin or user.is_authenticated and user.is_hr %}<script>window.SIGNUP_POLL_URL="{% url 'registrations_pending_count' %}";</script>{% endif %}
-<script src="{% static 'js/app.js' %}?v=29" defer></script>
+<script src="{% static 'js/app.js' %}?v=30" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
