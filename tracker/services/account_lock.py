@@ -6,7 +6,7 @@ from django.db.models import Max, Q
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 
-from ..models import LeaveRequest, LoginLog, StudentBreak, User
+from ..models import GroupMembership, LeaveRequest, LoginLog, StudentBreak, User
 
 LOCKED_MESSAGE = (
     "Your account is locked because you did not use a desktop or laptop for {days} working days. "
@@ -111,9 +111,23 @@ def _has_exceeded_inactivity(student, last_active, now):
     return _inactive_working_days(student, last_active, now) >= settings.INACTIVITY_LOCK_DAYS
 
 
+def is_staff_batch_student(user):
+    """Students assigned to a staff-managed batch are exempt from inactivity locking."""
+    if not user.is_student:
+        return False
+    return GroupMembership.objects.filter(
+        student=user,
+        group__admin__is_admin=True,
+    ).exists()
+
+
 def lock_if_inactive(user, now=None):
     """Lock a student after enough inactive working days. Returns whether it is locked."""
     if not user.is_student or user.is_admin or user.is_hr:
+        return False
+    if is_staff_batch_student(user):
+        if user.is_locked:
+            unlock(user)
         return False
     if user.is_locked:
         return True
@@ -127,8 +141,17 @@ def lock_if_inactive(user, now=None):
 def lock_inactive_students():
     """Lock inactive students, excluding weekends and approved/scheduled leave."""
     now = timezone.now()
+    batch_locked_students = User.objects.filter(
+        is_student=True,
+        is_locked=True,
+        memberships__group__admin__is_admin=True,
+    ).distinct()
+    for student in batch_locked_students:
+        unlock(student)
+
     candidates = (
         User.objects.filter(is_student=True, is_admin=False, is_hr=False, is_locked=False)
+        .exclude(memberships__group__admin__is_admin=True)
         .annotate(
             latest_seen=Max(
                 "login_logs__last_seen", filter=desktop_login_filter("login_logs__")
