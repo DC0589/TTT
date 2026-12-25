@@ -1,4 +1,3 @@
-import json
 from unittest.mock import patch
 
 from django.http import HttpResponse
@@ -29,18 +28,21 @@ class PipelineStageAccessTests(TestCase):
                     response = self.client.get(reverse("student_interview_add"))
                 self.assertEqual(response.status_code, 200)
 
-    def test_interview_stage_cannot_start_mock_or_run_health_check(self):
-        self.student.pipeline_stage = User.STAGE_INTERVIEW
-        self.student.save(update_fields=["pipeline_stage"])
+    def test_all_student_stages_can_open_mock_practice(self):
+        for stage, _ in User.PIPELINE_STAGES:
+            with self.subTest(stage=stage):
+                self.student.pipeline_stage = stage
+                self.student.save(update_fields=["pipeline_stage"])
+                with patch(
+                    "tracker.views.mock.check_health",
+                    return_value={"status": "up", "message": "Available"},
+                ):
+                    health_response = self.client.get(reverse("student_mock_interview_health"))
+                with patch("tracker.views.mock.render", return_value=HttpResponse()):
+                    response = self.client.get(reverse("student_mock_interview"))
 
-        question_response = self.client.post(
-            reverse("student_mock_interview_ai"),
-            data=json.dumps({"action": "question", "consent": True}),
-            content_type="application/json",
-        )
-        health_response = self.client.get(reverse("student_mock_interview_health"))
-
-        self.assertEqual(question_response.status_code, 403)
-        self.assertEqual(health_response.status_code, 403)
+                self.assertTrue(self.student.can_take_mocks)
+                self.assertEqual(health_response.status_code, 200)
+                self.assertEqual(response.status_code, 200)
 
 
