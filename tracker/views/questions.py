@@ -132,8 +132,8 @@ def admin_questions_import(request):
         return redirect("admin_questions")
     reader = csv.DictReader(io.StringIO(text))
     headers = {(h or "").strip().lower() for h in (reader.fieldnames or [])}
-    if not {"topic", "difficulty", "text"} <= headers:
-        messages.error(request, "The CSV needs the columns: topic, difficulty, type, text, language.")
+    if "topic" not in headers or not {"question", "text"} & headers:
+        messages.error(request, "The CSV needs the columns: topic, question.")
         return redirect("admin_questions")
     existing = {
         (t.lower(), d, x.strip().lower())
@@ -148,7 +148,7 @@ def admin_questions_import(request):
         difficulty = row.get("difficulty", "").lower() or "medium"
         kind = (row.get("type") or row.get("kind") or "concept").lower()
         language = row.get("language", "").lower()
-        body = row.get("text", "")
+        body = row.get("question") or row.get("text", "")
         if kind == "code":
             kind = "coding"
         if (not topic or not body or difficulty not in {"easy", "medium", "hard"}

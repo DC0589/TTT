@@ -34,6 +34,17 @@
     <button class="button button-primary" type="submit">View questions</button>
   </form>
 </section>
+<section class="panel question-bank-upload">
+  <form class="question-bank-upload-form" method="post" action="{% url 'admin_questions_import' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-field">
+      <label for="question-csv-file">Upload questions CSV</label>
+      <input class="form-control" id="question-csv-file" type="file" name="file" accept=".csv,text/csv" required>
+      <p class="field-help">CSV headers: <code>topic,question</code></p>
+    </div>
+    <button class="button button-primary" type="submit">Upload CSV</button>
+  </form>
+</section>
 <section class="content-section question-bank-list">
   <div class="table-wrap"><table class="data-table">
     <thead><tr><th>Topic</th><th>Question</th><th></th></tr></thead>
