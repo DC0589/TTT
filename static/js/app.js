@@ -1,5 +1,6 @@
 (() => {
   const menuButton = document.querySelector('[data-menu-toggle]');
+  const sidebarToggle = document.querySelector('[data-sidebar-collapse-toggle]');
   const overlay = document.querySelector('[data-menu-close]');
 
   const setMenuOpen = open => {
@@ -18,22 +19,33 @@
   });
 
   if (menuButton) {
-    const savedCollapsed = window.localStorage.getItem('sidebar-collapsed') === 'true';
+    menuButton.addEventListener('click', () => {
+      setMenuOpen(menuButton.getAttribute('aria-expanded') !== 'true');
+    });
+  }
+
+  if (sidebarToggle) {
     const setSidebarCollapsed = collapsed => {
       document.body.classList.toggle('sidebar-collapsed', collapsed);
-      menuButton.setAttribute('aria-label', collapsed ? 'Open navigation' : 'Collapse navigation');
-      menuButton.setAttribute('aria-expanded', String(!collapsed));
-      window.localStorage.setItem('sidebar-collapsed', String(collapsed));
+      sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+      try {
+        window.localStorage.setItem('sidebar-collapsed', String(collapsed));
+      } catch (error) {
+        console.warn('Could not save sidebar preference.', error);
+      }
     };
+    let savedCollapsed = false;
+    try {
+      savedCollapsed = window.localStorage.getItem('sidebar-collapsed') === 'true';
+    } catch (error) {
+      console.warn('Could not load sidebar preference.', error);
+    }
     if (savedCollapsed && window.matchMedia('(min-width: 801px)').matches) {
       setSidebarCollapsed(true);
     }
-    menuButton.addEventListener('click', () => {
-      if (window.matchMedia('(max-width: 800px)').matches) {
-        setMenuOpen(menuButton.getAttribute('aria-expanded') !== 'true');
-      } else {
-        setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
-      }
+    sidebarToggle.addEventListener('click', () => {
+      setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
     });
   }
   document.addEventListener('keydown', event => {

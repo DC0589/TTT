@@ -112,12 +112,13 @@ def _has_exceeded_inactivity(student, last_active, now):
 
 
 def is_staff_batch_student(user):
-    """Students assigned to a staff-managed batch are exempt from inactivity locking."""
+    """Students assigned to the batch named Staff are exempt from inactivity locking."""
     if not user.is_student:
         return False
     return GroupMembership.objects.filter(
         student=user,
         group__admin__is_admin=True,
+        group__name__iexact="Staff",
     ).exists()
 
 
@@ -145,13 +146,18 @@ def lock_inactive_students():
         is_student=True,
         is_locked=True,
         memberships__group__admin__is_admin=True,
+        memberships__group__name__iexact="Staff",
     ).distinct()
     for student in batch_locked_students:
         unlock(student)
 
+    staff_batch_student_ids = GroupMembership.objects.filter(
+        group__admin__is_admin=True,
+        group__name__iexact="Staff",
+    ).values("student_id")
     candidates = (
         User.objects.filter(is_student=True, is_admin=False, is_hr=False, is_locked=False)
-        .exclude(memberships__group__admin__is_admin=True)
+        .exclude(pk__in=staff_batch_student_ids)
         .annotate(
             latest_seen=Max(
                 "login_logs__last_seen", filter=desktop_login_filter("login_logs__")

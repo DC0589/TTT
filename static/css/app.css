@@ -71,7 +71,11 @@ svg { display: block; width: 20px; height: 20px; }
 @media (max-width: 600px) { .topbar-profile .profile-copy { display: none; } }
 .topbar-user { display: inline-flex; align-items: center; gap: 9px; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
 .status-dot, .mini-dot { display: inline-block; width: 7px; height: 7px; background: #59b997; border-radius: 50%; }
-.mobile-menu { display: grid; color: var(--ink); }
+.mobile-menu { display: none; color: var(--ink); }
+.sidebar-collapse-toggle { position: absolute; z-index: 1; top: 34px; right: -15px; display: grid; width: 30px; height: 30px; padding: 0; color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 50%; box-shadow: 0 2px 8px rgba(16,40,59,.2); place-items: center; }
+.sidebar-collapse-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; transition: transform .22s ease; }
+.sidebar-collapse-toggle:hover { color: var(--accent); }
+.sidebar-collapse-toggle:focus-visible { outline: 3px solid rgba(230,56,62,.4); outline-offset: 2px; }
 .page-content { width: min(100%, 1400px); flex: 1; margin: 0 auto; padding: 42px clamp(24px, 4vw, 58px) 54px; }
 .feature-availability { margin: 0 0 20px; padding: 12px 16px; color: #704d12; background: #fff7e2; border: 1px solid #f1d89c; border-radius: 9px; font-size: 13px; }
 .app-footer { display: flex; justify-content: space-between; padding: 16px clamp(24px, 4vw, 58px) 22px; color: #747d90; font-size: 11px; }
@@ -977,6 +981,7 @@ a.deadline-row:hover .deadline-copy strong { color: var(--accent); }
   .menu-open .sidebar-overlay { visibility: visible; opacity: 1; }
   .app-main { margin-left: 0; }
   .mobile-menu { display: grid; margin-left: -8px; }
+  .sidebar-collapse-toggle { display: none; }
   .topbar { justify-content: flex-start; gap: 13px; }
   .topbar-user { margin-left: auto; }
   .management-grid, .groups-layout, .member-layout, .interviews-layout, .interview-detail-grid, .insights-grid { grid-template-columns: 1fr; }
@@ -1676,6 +1681,9 @@ a.company-chip:hover { border-color: var(--brand, #e0323c); }
   }
   .sidebar-collapsed .sidebar .brand {
     margin-left: 2px;
+  }
+  .sidebar-collapsed .sidebar-collapse-toggle svg {
+    transform: rotate(180deg);
   }
   .sidebar-collapsed .nav-link {
     justify-content: center;

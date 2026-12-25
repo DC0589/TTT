@@ -680,13 +680,34 @@ class AccountLockTests(TestCase):
         from .models import Group, GroupMembership
         from .services import account_lock
 
-        batch = Group.objects.create(name="Staff batch", admin=self.admin)
+        batch = Group.objects.create(name="staff", admin=self.admin)
         GroupMembership.objects.create(group=batch, student=self.student)
         self._age(self.student, self.old)
 
         self.assertFalse(account_lock.lock_if_inactive(self.student))
         self.assertFalse(User.objects.get(pk=self.student.pk).is_locked)
         self.assertEqual(account_lock.lock_inactive_students(), 0)
+
+    def test_student_in_other_batch_is_still_locked(self):
+        from .models import Group, GroupMembership
+        from .services import account_lock
+
+        batch = Group.objects.create(name="Python cohort", admin=self.admin)
+        GroupMembership.objects.create(group=batch, student=self.student)
+        self._age(self.student, self.old)
+
+        self.assertTrue(account_lock.lock_if_inactive(self.student))
+        self.student.refresh_from_db()
+        self.assertTrue(self.student.is_locked)
+
+        bulk_student = User.objects.create_user(
+            "bulk-python-student", is_student=True, created_by=self.admin,
+        )
+        GroupMembership.objects.create(group=batch, student=bulk_student)
+        self._age(bulk_student, self.old)
+        self.assertEqual(account_lock.lock_inactive_students(), 1)
+        bulk_student.refresh_from_db()
+        self.assertTrue(bulk_student.is_locked)
 
     def test_recent_student_and_admin_not_locked(self):
         from .services import account_lock
