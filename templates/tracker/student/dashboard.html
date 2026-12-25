@@ -4,7 +4,10 @@
 {% include "tracker/_announcements.html" %}
 <section class="page-heading">
   <div><p class="eyebrow">YOUR INTERVIEW JOURNEY · {{ pipeline_stage|upper }} STAGE</p><h1>Welcome back, {{ user.username }}.</h1><p>Every conversation is progress. Here’s your journey so far.</p></div>
-  {% if can_add_interviews %}<a class="button button-primary" href="{% url 'student_interview_add' %}"><span class="button-plus" aria-hidden="true">+</span> Add interview</a>{% elif can_take_mocks %}<a class="button button-primary" href="{% url 'student_mock_interview' %}">Start a mock interview</a>{% endif %}
+  <div class="page-heading-actions">
+    {% if can_add_interviews %}<a class="button button-primary" href="{% url 'student_interview_add' %}"><span class="button-plus" aria-hidden="true">+</span> Add interview</a>{% endif %}
+    {% if can_take_mocks %}<a class="button button-quiet" href="{% url 'student_mock_interview' %}">Start a mock interview</a>{% endif %}
+  </div>
 </section>
 {% if reminders %}
 <section class="panel reminder-panel" aria-label="Reminders">

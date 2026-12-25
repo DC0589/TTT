@@ -65,9 +65,7 @@ class User(AbstractUser):
 
     @property
     def can_take_mocks(self):
-        return self.is_student and self.pipeline_stage in {
-            self.STAGE_LEARNING, self.STAGE_MOCK,
-        }
+        return self.is_student
 
     @property
     def can_add_interviews(self):

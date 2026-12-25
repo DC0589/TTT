@@ -221,13 +221,11 @@ def _mock_progress(user):
 @student_required
 @require_GET
 def student_mock_interview(request):
-    if request.user.can_take_mocks:
-        mock_scoring.process_pending(max_items=1, time_budget=15)
+    mock_scoring.process_pending(max_items=1, time_budget=15)
     return render(request, "tracker/student/mock_interview.html", {
         "progress": _mock_progress(request.user),
         "ai_url": reverse("student_mock_interview_ai"),
         "health_url": reverse("student_mock_interview_health"),
-        "can_take_mock": request.user.can_take_mocks,
         "topics": list(MOCK_TOPICS) + sorted(
             set(MockQuestion.objects.filter(is_active=True).values_list("topic", flat=True)) - set(MOCK_TOPICS)
         ),
