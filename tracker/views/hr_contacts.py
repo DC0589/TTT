@@ -142,9 +142,13 @@ def student_delete_hr_call(request, pk):
 @staff_required
 @require_GET
 def admin_hr_contacts(request):
-    """List HR details for the staff member's students."""
-    students = managed_students(request.user).order_by("username", "pk").prefetch_related("hr_contacts")
-    page_obj = Paginator(students, 25).get_page(request.GET.get("page"))
+    """List HR contact details uploaded by the staff member's students."""
+    contacts = HRContact.objects.filter(
+        student__in=managed_students(request.user)
+    ).select_related("student").order_by(
+        "student__username", "-created_at", "pk"
+    )
+    page_obj = Paginator(contacts, 25).get_page(request.GET.get("page"))
     return render(request, "tracker/admin/hr_contacts.html", {"page_obj": page_obj})
 
 
