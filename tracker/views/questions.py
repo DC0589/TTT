@@ -27,6 +27,9 @@ QUESTION_CSV_COLUMNS = ["topic", "difficulty", "type", "text", "language"]
 @admin_required
 @require_GET
 def admin_questions(request):
+    tab = request.GET.get("tab", "topics")
+    if tab not in {"topics", "questions"}:
+        tab = "topics"
     questions = MockQuestion.objects.all()
     topic = request.GET.get("topic", "")
     difficulty = request.GET.get("difficulty", "")
@@ -43,9 +46,19 @@ def admin_questions(request):
     page_obj = Paginator(questions, 25).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
+    topic_names = sorted(
+        set(MOCK_TOPICS)
+        | set(MockQuestion.objects.values_list("topic", flat=True))
+    )
+    topic_counts = {
+        topic: MockQuestion.objects.filter(topic=topic).count()
+        for topic in topic_names
+    }
     return render(request, "tracker/admin/questions.html", {
         "page_obj": page_obj,
-        "topics": MockQuestion.objects.order_by().values_list("topic", flat=True).distinct().order_by("topic"),
+        "topics": topic_names,
+        "topic_counts": topic_counts,
+        "selected_tab": tab,
         "selected_topic": topic, "selected_difficulty": difficulty,
         "selected_type": kind, "search": search,
         "total": MockQuestion.objects.count(),
