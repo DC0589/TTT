@@ -71,7 +71,7 @@ svg { display: block; width: 20px; height: 20px; }
 @media (max-width: 600px) { .topbar-profile .profile-copy { display: none; } }
 .topbar-user { display: inline-flex; align-items: center; gap: 9px; color: var(--ink-soft); font-size: 12px; font-weight: 600; }
 .status-dot, .mini-dot { display: inline-block; width: 7px; height: 7px; background: #59b997; border-radius: 50%; }
-.mobile-menu { display: none; color: var(--ink); }
+.mobile-menu { display: grid; color: var(--ink); }
 .page-content { width: min(100%, 1400px); flex: 1; margin: 0 auto; padding: 42px clamp(24px, 4vw, 58px) 54px; }
 .feature-availability { margin: 0 0 20px; padding: 12px 16px; color: #704d12; background: #fff7e2; border: 1px solid #f1d89c; border-radius: 9px; font-size: 13px; }
 .app-footer { display: flex; justify-content: space-between; padding: 16px clamp(24px, 4vw, 58px) 22px; color: #747d90; font-size: 11px; }
@@ -1633,4 +1633,43 @@ a.company-chip:hover { border-color: var(--brand, #e0323c); }
   .interview-round-edit-panel { padding: 17px; }
   .interview-round-edit-summary { align-items: flex-start; flex-wrap: wrap; }
   .interview-round-edit-summary > div { flex-basis: calc(100% - 60px); }
+}
+
+@media (min-width: 801px) {
+  .sidebar,
+  .app-main {
+    transition: width .22s ease, margin-left .22s ease, transform .22s ease;
+  }
+  .sidebar-collapsed .sidebar {
+    width: 76px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .sidebar-collapsed .app-main {
+    margin-left: 76px;
+  }
+  .sidebar-collapsed .brand {
+    width: 52px;
+  }
+  .sidebar-collapsed .brand-name,
+  .sidebar-collapsed .sidebar-label,
+  .sidebar-collapsed .nav-link > span,
+  .sidebar-collapsed .sidebar-note,
+  .sidebar-collapsed .profile-copy,
+  .sidebar-collapsed .sidebar-spacer {
+    display: none;
+  }
+  .sidebar-collapsed .sidebar .brand {
+    margin-left: 2px;
+  }
+  .sidebar-collapsed .nav-link {
+    justify-content: center;
+    padding: 0;
+  }
+  .sidebar-collapsed .nav-link.is-active::before {
+    left: -12px;
+  }
+  .sidebar-collapsed .profile {
+    justify-content: center;
+  }
 }

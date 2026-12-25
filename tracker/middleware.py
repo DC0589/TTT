@@ -21,6 +21,10 @@ class LoginActivityMiddleware:
         user = request.user
         if not user.is_student:
             return False
+        if account_lock.is_staff_batch_student(user):
+            if user.is_locked:
+                account_lock.unlock(user)
+            return False
         if not user.is_locked:
             now = timezone.now().timestamp()
             if now - request.session.get("_lock_checked", 0) < self.LOCK_CHECK_SECONDS:

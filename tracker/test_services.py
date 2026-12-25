@@ -676,6 +676,18 @@ class AccountLockTests(TestCase):
         self.assertTrue(account_lock.lock_if_inactive(self.student))
         self.assertTrue(User.objects.get(pk=self.student.pk).is_locked)
 
+    def test_student_in_staff_batch_is_not_locked(self):
+        from .models import Group, GroupMembership
+        from .services import account_lock
+
+        batch = Group.objects.create(name="Staff batch", admin=self.admin)
+        GroupMembership.objects.create(group=batch, student=self.student)
+        self._age(self.student, self.old)
+
+        self.assertFalse(account_lock.lock_if_inactive(self.student))
+        self.assertFalse(User.objects.get(pk=self.student.pk).is_locked)
+        self.assertEqual(account_lock.lock_inactive_students(), 0)
+
     def test_recent_student_and_admin_not_locked(self):
         from .services import account_lock
         self.assertFalse(account_lock.lock_if_inactive(self.student))
