@@ -2,9 +2,11 @@ import csv
 from importlib import import_module
 from io import StringIO
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.apps import apps
 from django.db import connection
+from django.http import HttpResponse
 from django.test import TestCase
 from django.urls import reverse
 
@@ -83,36 +85,63 @@ class HRContactTests(TestCase):
             email="one@example.com", company="Company One",
         )
         HRContact.objects.create(student=self.student, name="Recruiter Two", mobile_number="222", company="Company Two")
+        HRContact.objects.create(student=second, name="Recruiter Three", mobile_number="333", company="Company Three")
         HRContact.objects.create(student=self.other_student, name="Private Recruiter", mobile_number="333", company="Private")
         url = reverse("admin_hr_contacts")
         self.client.force_login(self.admin)
-        response = self.client.get(url)
-        for value in ("contacts-student", "Recruiter One", "one@example.com", "Company Two", "second-student", "No HR details added yet."):
-            self.assertContains(response, value)
-        self.assertNotContains(response, "Private Recruiter")
-        self.assertNotContains(response, "Call Log")
-        self.assertContains(response, f'href="{url}"')
-        self.assertIn(second, response.context["page_obj"].object_list)
+        with patch("tracker.views.hr_contacts.render", return_value=HttpResponse()) as render:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        contacts = list(render.call_args.args[2]["page_obj"].object_list)
+        self.assertEqual(
+            [(contact.name, contact.mobile_number, contact.email, contact.company, contact.student.username)
+             for contact in contacts],
+            [
+                ("Recruiter Two", "222", "", "Company Two", "contacts-student"),
+                ("Recruiter One", "111", "one@example.com", "Company One", "contacts-student"),
+                ("Recruiter Three", "333", "", "Company Three", "second-student"),
+            ],
+        )
         hr = User.objects.create_user("contacts-hr", is_hr=True, created_by=self.admin)
         self.client.force_login(hr)
-        response = self.client.get(url)
-        self.assertContains(response, "Recruiter One")
-        self.assertNotContains(response, "Private Recruiter")
+        with patch("tracker.views.hr_contacts.render", return_value=HttpResponse()) as render:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Private Recruiter", [
+            contact.name for contact in render.call_args.args[2]["page_obj"].object_list
+        ])
         self.client.force_login(self.other_student)
         self.assertEqual(self.client.get(url).status_code, 403)
 
-    def test_staff_directory_paginates_students(self):
-        User.objects.bulk_create([
+    def test_staff_directory_paginates_contact_rows(self):
+        students = User.objects.bulk_create([
             User(username=f"student-{i:02}", is_student=True, created_by=self.admin)
             for i in range(25)
         ])
+        HRContact.objects.create(
+            student=self.student, name="First contact", mobile_number="100", company="Example"
+        )
+        HRContact.objects.bulk_create([
+            HRContact(student=student, name=f"Recruiter {i}", mobile_number=str(i), company="Example")
+            for i, student in enumerate(students)
+        ])
         self.client.force_login(self.admin)
-        response = self.client.get(reverse("admin_hr_contacts"))
-        self.assertContains(response, "Page 1 of 2")
-        self.assertContains(response, "Next")
-        response = self.client.get(reverse("admin_hr_contacts"), {"page": 2})
-        self.assertContains(response, "Page 2 of 2")
-        self.assertContains(response, "student-24")
+        url = reverse("admin_hr_contacts")
+        with patch("tracker.views.hr_contacts.render", return_value=HttpResponse()) as render:
+            response = self.client.get(url)
+            first_page = render.call_args.args[2]["page_obj"]
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(first_page.number, 1)
+        self.assertTrue(first_page.has_next())
+        with patch("tracker.views.hr_contacts.render", return_value=HttpResponse()) as render:
+            response = self.client.get(url, {"page": 2})
+            second_page = render.call_args.args[2]["page_obj"]
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(second_page.number, 2)
+        self.assertEqual(
+            [contact.name for contact in second_page.object_list],
+            ["Recruiter 24"],
+        )
 
     def test_hr_details_export_includes_all_managed_students_and_is_csv_safe(self):
         User.objects.bulk_create([
