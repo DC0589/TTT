@@ -73,17 +73,15 @@ def cron_daily_maintenance(request):
     if not secret or not hmac.compare_digest(supplied, f"Bearer {secret}"):
         raise PermissionDenied
     from ..retention import purge_old_mock_data
-    from ..services import account_lock, attendance, storage
+    from ..services import account_lock, attendance
 
     closed = attendance.auto_close_stale()
     locked = account_lock.lock_inactive_students()
     purged = purge_old_mock_data()
-    usage = storage.refresh_database_usage()
     return JsonResponse({
         "attendance_closed": closed,
         "students_locked": locked,
         "mock_data_purged": purged,
-        "storage_percent": usage["percent"],
     })
 
 

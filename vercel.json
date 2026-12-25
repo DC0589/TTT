@@ -22,6 +22,10 @@
   ],
   "crons": [
     {
+      "path": "/cron/check-storage/",
+      "schedule": "30 15 * * *"
+    },
+    {
       "path": "/cron/daily-maintenance/",
       "schedule": "30 15 * * *"
     }

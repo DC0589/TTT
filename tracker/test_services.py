@@ -103,7 +103,7 @@ class StorageTests(TestCase):
 
 @override_settings(CRON_SECRET="cron-test-secret")
 class DailyMaintenanceCronTests(TestCase):
-    def test_single_cron_runs_all_maintenance_tasks(self):
+    def test_daily_maintenance_runs_without_checking_storage(self):
         from django.urls import reverse
 
         url = reverse("cron_daily_maintenance")
@@ -113,7 +113,7 @@ class DailyMaintenanceCronTests(TestCase):
             patch("tracker.services.attendance.auto_close_stale", return_value=2),
             patch("tracker.services.account_lock.lock_inactive_students", return_value=1),
             patch("tracker.retention.purge_old_mock_data", return_value=3),
-            patch("tracker.services.storage.refresh_database_usage", return_value={"percent": 12.5}),
+            patch("tracker.services.storage.refresh_database_usage") as refresh_storage,
         ):
             response = self.client.get(url, headers={"Authorization": "Bearer cron-test-secret"})
 
@@ -122,8 +122,8 @@ class DailyMaintenanceCronTests(TestCase):
             "attendance_closed": 2,
             "students_locked": 1,
             "mock_data_purged": 3,
-            "storage_percent": 12.5,
         })
+        refresh_storage.assert_not_called()
 
 
 class MockQueueTests(TestCase):
