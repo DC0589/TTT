@@ -1634,12 +1634,14 @@ a.company-chip:hover { border-color: var(--brand, #e0323c); }
 .question-topic-count { color: var(--muted); font-size: 12px; }
 .question-bank-filter { margin-bottom: 16px; }
 .question-bank-filter form { display: grid; grid-template-columns: minmax(220px, 320px) auto; align-items: end; gap: 12px; }
+.question-bank-upload { margin-bottom: 16px; }
+.question-bank-upload-form { display: grid; grid-template-columns: minmax(220px, 1fr) auto; align-items: end; gap: 12px; }
 .question-bank-list { margin-top: 0; }
 @media (max-width: 900px) { .question-topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
   .question-topic-grid { grid-template-columns: 1fr; }
-  .question-bank-filter form { grid-template-columns: 1fr; }
-  .question-bank-filter .button { width: 100%; }
+  .question-bank-filter form, .question-bank-upload-form { grid-template-columns: 1fr; }
+  .question-bank-filter .button, .question-bank-upload .button { width: 100%; }
 }
 .announce-live{background:#e6f4ea;color:#1a7f4b}
 .announce-scheduled{background:#e0e7ff;color:#3730a3}
